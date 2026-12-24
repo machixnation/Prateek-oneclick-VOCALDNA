@@ -1,0 +1,23 @@
+#!/bin/bash
+set -e
+
+for target in \
+  "/Library/Audio/Plug-Ins/Components/Prateek VOCAL ALCHEMY.component" \
+  "/Library/Audio/Plug-Ins/VST3/Prateek VOCAL ALCHEMY.vst3" \
+  "/Applications/Prateek VOCAL ALCHEMY.app"; do
+  if [ -d "$target" ]; then
+    /usr/bin/xattr -cr "$target" 2>/dev/null || true
+    /bin/chmod -R a+rX "$target" 2>/dev/null || true
+  fi
+done
+
+CONSOLE_USER="$(stat -f%Su /dev/console 2>/dev/null || true)"
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+  USER_HOME="$(dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+  if [ -n "$USER_HOME" ] && [ -d "$USER_HOME" ]; then
+    rm -f "$USER_HOME/Library/Caches/AudioUnitCache/com.apple.audiounits.cache" 2>/dev/null || true
+  fi
+fi
+
+killall -9 AudioComponentRegistrar 2>/dev/null || true
+exit 0

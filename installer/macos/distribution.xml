@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Prateek VOCAL ALCHEMY 1.0.0 (AU + VST3 + User Guide)</title>
+    <organization>com.prateekaudio</organization>
+    <domains enable_localSystem="true"/>
+    <options customize="always" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="license.txt" mime-type="text/plain"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+
+    <choices-outline>
+        <line choice="choice_au"/>
+        <line choice="choice_vst3"/>
+        <line choice="choice_standalone"/>
+        <line choice="choice_guide"/>
+    </choices-outline>
+
+    <choice id="choice_au"
+            title="Audio Unit Plug-in (.component)"
+            description="Installs Prateek VOCAL ALCHEMY.component for Logic Pro, GarageBand, and AU hosts into /Library/Audio/Plug-Ins/Components."
+            selected="true">
+        <pkg-ref id="com.prateekaudio.prateekvocalalchemy.au.pkg"/>
+    </choice>
+
+    <choice id="choice_vst3"
+            title="VST3 Plug-in (.vst3)"
+            description="Installs Prateek VOCAL ALCHEMY.vst3 for Ableton Live, FL Studio, Cubase, Studio One, and REAPER into /Library/Audio/Plug-Ins/VST3."
+            selected="true">
+        <pkg-ref id="com.prateekaudio.prateekvocalalchemy.vst3.pkg"/>
+    </choice>
+
+    <choice id="choice_standalone"
+            title="Standalone Application (.app)"
+            description="Installs Prateek VOCAL ALCHEMY.app into /Applications."
+            selected="true">
+        <pkg-ref id="com.prateekaudio.prateekvocalalchemy.standalone.pkg"/>
+    </choice>
+
+    <choice id="choice_guide"
+            title="Official User Guide &amp; Producer Manual"
+            description="Installs the offline Prateek VOCAL ALCHEMY User Guide into /Applications/Prateek Audio."
+            selected="true">
+        <pkg-ref id="com.prateekaudio.prateekvocalalchemy.guide.pkg"/>
+    </choice>
+
+    <pkg-ref id="com.prateekaudio.prateekvocalalchemy.au.pkg" version="1.0.0" onConclusion="none">Prateek_VOCAL_ALCHEMY_AU.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekvocalalchemy.vst3.pkg" version="1.0.0" onConclusion="none">Prateek_VOCAL_ALCHEMY_VST3.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekvocalalchemy.standalone.pkg" version="1.0.0" onConclusion="none">Prateek_VOCAL_ALCHEMY_Standalone.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekvocalalchemy.guide.pkg" version="1.0.0" onConclusion="none">Prateek_VOCAL_ALCHEMY_Guide.pkg</pkg-ref>
+</installer-gui-script>

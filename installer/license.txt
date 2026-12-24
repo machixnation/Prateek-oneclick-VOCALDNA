@@ -1,0 +1,7 @@
+Prateek VOCAL ALCHEMY — End User License Agreement (EULA)
+Copyright (c) 2026 Prateek Audio. All rights reserved.
+
+This software (VST3, Audio Unit, and Standalone Application) is licensed for music production,
+recording, mixing, and mastering on macOS, Windows, and Linux workstations.
+Redistribution of modified binaries without permission from Prateek Audio is prohibited.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
