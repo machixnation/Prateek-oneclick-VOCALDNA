@@ -735,6 +735,34 @@ PrateekVocalAlchemyAudioProcessorEditor::~PrateekVocalAlchemyAudioProcessorEdito
     setLookAndFeel(nullptr);
 }
 
+void PrateekVocalAlchemyAudioProcessorEditor::setPreviewView(int viewIdx)
+{
+    if (viewIdx == 1)
+    {
+        if (presetBrowserModal) presetBrowserModal->setVisible(false);
+        setAdvancedMode(true);
+        selectChamber(2); // VOCAL EQ with live curve
+    }
+    else if (viewIdx == 2)
+    {
+        setAdvancedMode(false);
+        if (presetBrowserModal)
+        {
+            presetBrowserModal->refreshList();
+            presetBrowserModal->setVisible(true);
+            presetBrowserModal->toFront(true);
+        }
+    }
+    else
+    {
+        if (presetBrowserModal) presetBrowserModal->setVisible(false);
+        setAdvancedMode(false);
+    }
+    updatePresetDisplay();
+    resized();
+    repaint();
+}
+
 void PrateekVocalAlchemyAudioProcessorEditor::setAdvancedMode(bool adv)
 {
     isAdvancedMode = adv;

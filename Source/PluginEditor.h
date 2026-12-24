@@ -18,6 +18,9 @@ public:
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
 
+    // 0 = Simple Mode, 1 = Advanced 12-Chamber Mode, 2 = Floating Preset Modal
+    void setPreviewView(int viewIdx);
+
 private:
     void timerCallback() override;
 

@@ -300,15 +300,31 @@ int main(int argc, char* argv[])
               "MUZE-style Obsidian-Glass JUCE Editor instantiates cleanly ("
               + std::to_string(editor->getWidth()) + "x" + std::to_string(editor->getHeight()) + ")");
 
-        // Optional screenshot export when passed --screenshot <path>
-        if (argc >= 3 && std::string(argv[1]) == "--screenshot")
+        // Optional screenshot export when passed --capture-views <dir>
+        if (argc >= 3 && std::string(argv[1]) == "--capture-views")
         {
-            auto img = editor->createComponentSnapshot(editor->getLocalBounds());
-            juce::File outFile(argv[2]);
+            auto* vaEditor = dynamic_cast<PrateekVocalAlchemyAudioProcessorEditor*>(editor.get());
+            const int wk = proc.presetManager.findBestMatchByArtist("The Weeknd");
+            if (wk >= 0) proc.presetManager.applyPreset(wk, proc.apvts);
+            // Run a short block so meters & EQ curve populate naturally
+            juce::AudioBuffer<float> meterBuf(2, 1024);
+            fillSine(meterBuf, 330.0f, sr, 0.42f);
+            processInBlocks(proc, meterBuf, 512);
+
+            juce::File outDir(argv[2]);
+            outDir.createDirectory();
             juce::PNGImageFormat png;
-            if (auto stream = outFile.createOutputStream())
-                png.writeImageToStream(img, *stream);
-            std::cout << "  [INFO] Saved live JUCE UI screenshot to " << argv[2] << "\n";
+            auto saveView = [&](int viewIdx, const char* filename)
+            {
+                if (vaEditor) vaEditor->setPreviewView(viewIdx);
+                auto img = editor->createComponentSnapshot(editor->getLocalBounds());
+                if (auto stream = outDir.getChildFile(filename).createOutputStream())
+                    png.writeImageToStream(img, *stream);
+            };
+            saveView(0, "compiled_simple_mode.png");
+            saveView(1, "compiled_advanced_mode.png");
+            saveView(2, "compiled_presets_modal.png");
+            std::cout << "  [INFO] Saved all 3 live JUCE UI views to " << argv[2] << "\n";
         }
     }
 
