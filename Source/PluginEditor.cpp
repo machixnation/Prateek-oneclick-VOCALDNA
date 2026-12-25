@@ -35,10 +35,10 @@ struct ChamberSpec
 const std::array<ChamberSpec, 12>& getChamberSpecs()
 {
     static const std::array<ChamberSpec, 12> kSpecs {{
-        { "FOUNDATION",    "found_on",  "found_hpf",   0,
-          { { "found_hpf", "Low Cut (Hz)" }, { "found_gate", "Noise Gate (dB)" }, { "found_clean", "Mud Clean" } } },
         { "AUTO-TUNE",     "tune_on",   "tune_speed",  1,
           { { "tune_speed", "Retune Speed" }, { "tune_humanize", "Humanize" }, { "tune_formant", "Formant Tilt" } } },
+        { "FOUNDATION",    "found_on",  "found_hpf",   0,
+          { { "found_hpf", "Low Cut (Hz)" }, { "found_gate", "Noise Gate (dB)" }, { "found_clean", "Mud Clean" } } },
         { "VOCAL EQ",      "eq_on",     "eq_air",      0,
           { { "eq_body", "Body 210Hz (dB)" }, { "eq_mud", "Mud 370Hz (dB)" }, { "eq_presence", "Presence 3.3k (dB)" }, { "eq_air", "Celestial Air (dB)" } } },
         { "COMPRESSOR",    "comp_on",   "comp_amount", 2,
@@ -745,21 +745,21 @@ PrateekVocalAlchemyAudioProcessorEditor::PrateekVocalAlchemyAudioProcessorEditor
         }
     };
 
-    // 6 Sculpted Rotary Glass Arc Macro Controls
-    struct MacroInfo { const char* title; const char* id; int accentKind; };
+    // 6 Sculpted Rotary Glass Arc Macro Controls (TUNE first, followed by vocal FX macros)
+    struct MacroInfo { int iconIdx; const char* title; const char* id; int accentKind; };
     const std::array<MacroInfo, 6> mDefs {{
-        { "STYLE",     "macro_style",     1 },
-        { "INTENSITY", "macro_intensity", 2 },
-        { "AIR",       "macro_air",       0 },
-        { "BODY",      "macro_body",      5 },
-        { "SPACE",     "macro_space",     3 },
-        { "TUNE",      "macro_tune",      1 }
+        { 5, "TUNE",      "macro_tune",      1 },
+        { 0, "STYLE",     "macro_style",     1 },
+        { 1, "INTENSITY", "macro_intensity", 2 },
+        { 2, "AIR",       "macro_air",       0 },
+        { 3, "BODY",      "macro_body",      5 },
+        { 4, "SPACE",     "macro_space",     3 }
     }};
     for (int i = 0; i < 6; ++i)
     {
         macroColumns[static_cast<size_t>(i)] = std::make_unique<MacroColumn>(
-            i, mDefs[static_cast<size_t>(i)].title, mDefs[static_cast<size_t>(i)].id,
-            mDefs[static_cast<size_t>(i)].accentKind, audioProcessor.apvts);
+            mDefs[static_cast<size_t>(i)].iconIdx, mDefs[static_cast<size_t>(i)].title,
+            mDefs[static_cast<size_t>(i)].id, mDefs[static_cast<size_t>(i)].accentKind, audioProcessor.apvts);
         addAndMakeVisible(*macroColumns[static_cast<size_t>(i)]);
     }
 
@@ -862,7 +862,7 @@ PrateekVocalAlchemyAudioProcessorEditor::PrateekVocalAlchemyAudioProcessorEditor
     setSize(1060, 640);
     applyThemeColours();
     setAdvancedMode(false);
-    selectChamber(2);
+    selectChamber(0);
     updatePresetDisplay();
     syncBypassButtons();
     startTimerHz(30);
@@ -942,7 +942,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::setPreviewView(int viewIdx)
         applyThemeColours();
         if (presetBrowserModal) presetBrowserModal->setVisible(false);
         setAdvancedMode(true);
-        selectChamber(2); // VOCAL EQ with live curve
+        selectChamber(0); // 01 AUTO-TUNE first in signal chain
     }
     else if (viewIdx == 2)
     {
@@ -1512,7 +1512,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::drawAdvancedVisualizer(juce::Graph
         g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
         g.drawText("-" + juce::String(gr, 1) + " dB", inner.removeFromBottom(20.0f), juce::Justification::centredRight);
     }
-    else if (selectedChamber == 1) // AUTO-TUNE Pitch Telemetry & Center-Zero Cents Meter
+    else if (selectedChamber == 0) // AUTO-TUNE Pitch Telemetry & Center-Zero Cents Meter
     {
         g.setColour(AlchemyTheme::textDim());
         g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));

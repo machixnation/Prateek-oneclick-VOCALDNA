@@ -1,11 +1,11 @@
 ; ============================================================================
-; Prateek oneclick VOCALDNA v1.2.0 — All-in-One Windows x64 Setup Wizard
+; Prateek oneclick VOCALDNA v1.2.1 — All-in-One Windows x64 Setup Wizard
 ; Bundles: 64-bit VST3 Plug-in + Standalone App + Official Offline User Guide
-; Produces: dist\Prateek_oneclick_VOCALDNA_1.2.0_Windows_Setup.exe
+; Produces: dist\Prateek_oneclick_VOCALDNA_1.2.1_Windows_Setup.exe
 ; ============================================================================
 
 #define AppName      "Prateek oneclick VOCALDNA"
-#define AppVersion   "1.2.0"
+#define AppVersion   "1.2.1"
 #define AppPublisher "Prateek Audio"
 #define AppExeName   "Prateek oneclick VOCALDNA.exe"
 #define GuideName    "Prateek oneclick VOCALDNA User Guide.html"

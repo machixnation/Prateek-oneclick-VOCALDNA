@@ -158,7 +158,7 @@ private:
     AlchemyLookAndFeel lookAndFeel;
 
     bool isAdvancedMode = false;
-    int selectedChamber = 2; // Default EQ in Advanced
+    int selectedChamber = 0; // Default 01 AUTO-TUNE in Advanced
     float animPhase = 0.0f;
     float sigilPulse = 0.0f;
     bool showAnalyzeBanner = false;

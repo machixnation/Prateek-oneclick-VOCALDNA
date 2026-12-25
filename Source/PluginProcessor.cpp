@@ -351,11 +351,11 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
         float l = dryL;
         float r = dryR;
 
-        // 1. Foundation (24dB/oct Rumble HPF + Optional Vocal Gate + Proximity Clean)
-        foundationStage.processStereo(l, r, foundOn, foundHpf, foundGate, foundClean);
-
-        // 2. Period-Locked Phase-Coherent Auto-Tune (zero comb filtering!)
+        // 1. Period-Locked Phase-Coherent Auto-Tune FIRST (cleanest pitch detection & lock before FX!)
         pitchStage.processStereo(l, r, tuneOn, keyRoot, keyScale, tuneSpeed, tuneHuman, tuneFormant);
+
+        // 2. Foundation (24dB/oct Rumble HPF + Optional Vocal Gate + Proximity Clean)
+        foundationStage.processStereo(l, r, foundOn, foundHpf, foundGate, foundClean);
 
         // Feed Voice Auto-Analyzer with clean vocal + live pitch telemetry
         if (autoAnalyzer.isActive())

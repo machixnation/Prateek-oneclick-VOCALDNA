@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-VERSION="1.2.0"
+VERSION="1.2.1"
 BUILD_DIR="$REPO_ROOT/build-mac"
 STAGE_DIR="$REPO_ROOT/build-pkg-stage"
 DIST_DIR="$REPO_ROOT/dist"

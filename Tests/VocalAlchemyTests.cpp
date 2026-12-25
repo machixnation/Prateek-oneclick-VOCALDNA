@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double sr = 48000.0;
 
-    std::cout << "\n=== Prateek oneclick VOCALDNA v1.2.0 — Automated DSP & UI Verification Suite ===\n\n";
+    std::cout << "\n=== Prateek oneclick VOCALDNA v1.2.1 — Automated DSP & UI Verification Suite ===\n\n";
 
     PrateekVocalAlchemyAudioProcessor proc;
     proc.prepareToPlay(sr, 512);
