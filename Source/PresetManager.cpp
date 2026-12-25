@@ -24,53 +24,53 @@ std::map<juce::String, float> makeDefaultParams()
         { "stereo_width",      1.05f },
         { "bypass",            0.0f },
 
-        // 1. Foundation
+        // 1. Foundation (Gate OFF by default so vocal breaths stay 100% clean)
         { "found_on",          1.0f },
-        { "found_hpf",        85.0f },
-        { "found_gate",      -58.0f },
-        { "found_clean",       0.32f },
+        { "found_hpf",        80.0f },
+        { "found_gate",      -70.0f },
+        { "found_clean",       0.24f },
 
         // 2. Auto-Tune
         { "tune_on",           1.0f },
         { "tune_speed",        0.65f },
-        { "tune_humanize",     0.38f },
+        { "tune_humanize",     0.35f },
         { "tune_formant",      0.0f },
 
         // 3. EQ
         { "eq_on",             1.0f },
-        { "eq_body",           0.8f },
-        { "eq_mud",           -1.8f },
-        { "eq_presence",       1.8f },
-        { "eq_air",            3.2f },
+        { "eq_body",           0.6f },
+        { "eq_mud",           -1.6f },
+        { "eq_presence",       1.4f },
+        { "eq_air",            2.6f },
 
         // 4. Dual Compressor
         { "comp_on",           1.0f },
-        { "comp_amount",       0.56f },
-        { "comp_ratio",        4.0f },
-        { "comp_release",    110.0f },
-        { "comp_mix",          0.92f },
+        { "comp_amount",       0.48f },
+        { "comp_ratio",        3.8f },
+        { "comp_release",    115.0f },
+        { "comp_mix",          0.90f },
 
         // 5. De-Esser
         { "deess_on",          1.0f },
-        { "deess_amount",      0.52f },
+        { "deess_amount",      0.44f },
         { "deess_freq",     6800.0f },
 
-        // 6. Saturation
+        // 6. Saturation (silky ADAA warmth, zero fizz)
         { "sat_on",            1.0f },
-        { "sat_drive",         0.36f },
-        { "sat_warmth",        0.58f },
-        { "sat_mode",          0.0f }, // 0=Tube, 1=Tape, 2=Arcane
+        { "sat_drive",         0.20f },
+        { "sat_warmth",        0.55f },
+        { "sat_mode",          0.0f },
 
         // 7. Doubler
         { "dbl_on",            0.0f },
         { "dbl_mix",           0.0f },
-        { "dbl_detune",        0.35f },
+        { "dbl_detune",        0.32f },
         { "dbl_width",         0.85f },
 
         // 8. Harmony
         { "harm_on",           0.0f },
         { "harm_mix",          0.0f },
-        { "harm_mode",         1.0f }, // 0=Sub, 1=HighOct, 2=Fifth, 3=Stack
+        { "harm_mode",         1.0f },
 
         // 9. Ad-Lib Sculptor
         { "adlib_on",          0.0f },
@@ -81,23 +81,23 @@ std::map<juce::String, float> makeDefaultParams()
         // 10. Chorus
         { "chorus_on",         0.0f },
         { "chorus_mix",        0.0f },
-        { "chorus_depth",      0.38f },
+        { "chorus_depth",      0.34f },
 
         // 11. Throw Delay
         { "delay_on",          1.0f },
-        { "delay_mix",         0.20f },
-        { "delay_fb",          0.32f },
-        { "delay_div",         2.0f }, // 1/8D
+        { "delay_mix",         0.14f },
+        { "delay_fb",          0.28f },
+        { "delay_div",         2.0f },
         { "delay_pingpong",    1.0f },
-        { "delay_duck",        0.65f },
+        { "delay_duck",        0.72f },
 
-        // 12. Astral Shimmer Reverb
+        // 12. 8-Ch FDN Shimmer Reverb
         { "rev_on",            1.0f },
-        { "rev_mix",           0.26f },
-        { "rev_decay",         0.52f },
-        { "rev_predelay",     28.0f },
-        { "rev_shimmer",       0.18f },
-        { "rev_duck",          0.55f },
+        { "rev_mix",           0.18f },
+        { "rev_decay",         0.48f },
+        { "rev_predelay",     30.0f },
+        { "rev_shimmer",       0.06f },
+        { "rev_duck",          0.62f },
 
         // Limiter
         { "lim_on",            1.0f }
@@ -133,41 +133,42 @@ std::map<juce::String, float> recipeToParams(const ArtistRecipe& r)
         { "macro_space",      r.space },
         { "macro_tune",       r.tune },
 
-        { "found_hpf",        juce::jlimit(55.0f, 130.0f, 115.0f - r.body * 0.65f) },
+        { "found_hpf",        juce::jlimit(55.0f, 125.0f, 110.0f - r.body * 0.58f) },
+        { "found_gate",      -70.0f },
         { "tune_on",          useTune ? 1.0f : 0.0f },
         { "tune_speed",       r.tune * 0.01f },
-        { "tune_humanize",    juce::jlimit(0.05f, 0.90f, 1.02f - r.tune * 0.0096f) },
-        { "tune_formant",     r.formant },
+        { "tune_humanize",    juce::jlimit(0.05f, 0.88f, 1.00f - r.tune * 0.0094f) },
+        { "tune_formant",     r.formant * 0.75f },
 
-        { "eq_body",          (r.body - 52.0f) * 0.095f },
-        { "eq_mud",          -1.4f - (r.intensity * 0.018f) },
-        { "eq_presence",      (r.intensity - 40.0f) * 0.065f },
-        { "eq_air",           (r.air - 32.0f) * 0.095f },
+        { "eq_body",          (r.body - 54.0f) * 0.075f },
+        { "eq_mud",          -1.2f - (r.intensity * 0.014f) },
+        { "eq_presence",      (r.intensity - 42.0f) * 0.050f },
+        { "eq_air",           (r.air - 36.0f) * 0.072f },
 
-        { "comp_amount",      juce::jlimit(0.38f, 0.90f, r.intensity * 0.0094f) },
-        { "comp_ratio",       juce::jlimit(2.5f, 8.5f, 2.2f + r.intensity * 0.062f) },
-        { "deess_amount",     juce::jlimit(0.42f, 0.84f, 0.36f + r.air * 0.0046f) },
+        { "comp_amount",      juce::jlimit(0.32f, 0.68f, r.intensity * 0.0072f) },
+        { "comp_ratio",       juce::jlimit(2.4f, 6.2f, 2.0f + r.intensity * 0.044f) },
+        { "deess_amount",     juce::jlimit(0.32f, 0.68f, 0.28f + r.air * 0.0040f) },
 
-        { "sat_drive",        juce::jlimit(0.18f, 0.84f, r.intensity * 0.0076f) },
-        { "sat_warmth",       juce::jlimit(0.30f, 0.88f, r.body * 0.0105f) },
+        { "sat_drive",        juce::jlimit(0.08f, 0.36f, r.intensity * 0.0038f) },
+        { "sat_warmth",       juce::jlimit(0.30f, 0.80f, r.body * 0.0095f) },
         { "sat_mode",         static_cast<float>(r.satMode) },
 
         { "dbl_on",           r.dblMix > 0.02f ? 1.0f : 0.0f },
-        { "dbl_mix",          r.dblMix },
+        { "dbl_mix",          r.dblMix * 0.75f },
         { "chorus_on",        r.chorusMix > 0.02f ? 1.0f : 0.0f },
-        { "chorus_mix",       r.chorusMix },
+        { "chorus_mix",       r.chorusMix * 0.75f },
 
         { "delay_on",         r.space > 20.0f ? 1.0f : 0.0f },
-        { "delay_mix",        juce::jlimit(0.0f, 0.45f, r.space * 0.0046f) },
-        { "delay_fb",         juce::jlimit(0.16f, 0.62f, 0.14f + r.space * 0.0048f) },
+        { "delay_mix",        juce::jlimit(0.0f, 0.24f, r.space * 0.0026f) },
+        { "delay_fb",         juce::jlimit(0.14f, 0.48f, 0.12f + r.space * 0.0036f) },
         { "delay_div",        static_cast<float>(r.delayDiv) },
-        { "delay_duck",       0.68f },
+        { "delay_duck",       0.74f },
 
         { "rev_on",           r.space > 12.0f ? 1.0f : 0.0f },
-        { "rev_mix",          juce::jlimit(0.08f, 0.58f, r.space * 0.0056f) },
-        { "rev_decay",        juce::jlimit(0.24f, 0.86f, 0.18f + r.space * 0.0072f) },
-        { "rev_shimmer",      r.shimmer },
-        { "rev_duck",         0.56f }
+        { "rev_mix",          juce::jlimit(0.06f, 0.32f, r.space * 0.0034f) },
+        { "rev_decay",        juce::jlimit(0.24f, 0.78f, 0.18f + r.space * 0.0064f) },
+        { "rev_shimmer",      r.shimmer * 0.42f },
+        { "rev_duck",         0.64f }
     };
 }
 } // namespace

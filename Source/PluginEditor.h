@@ -18,60 +18,67 @@ public:
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
 
-    // 0 = Simple Mode, 1 = Advanced 12-Chamber Mode, 2 = Floating Preset Modal
+    // 0 = Simple Dark, 1 = Advanced 12-Chamber Dark, 2 = Preset Modal, 3 = Simple Light (MUZE)
     void setPreviewView(int viewIdx);
 
 private:
     void timerCallback() override;
 
-    // ---- Custom MUZE-style Drag-to-Scrub Macro Column ----
+    // ---- Sculpted Glass Rotary Arc Macro Control ----
     class MacroColumn : public juce::Component
     {
     public:
         MacroColumn(int iconIdx, const juce::String& title, const juce::String& paramId,
-                    juce::Colour accent, juce::AudioProcessorValueTreeState& state);
+                    int accentKind, juce::AudioProcessorValueTreeState& state);
 
         void paint(juce::Graphics& g) override;
         void mouseDown(const juce::MouseEvent& e) override;
         void mouseDrag(const juce::MouseEvent& e) override;
         void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
         void mouseDoubleClick(const juce::MouseEvent& e) override;
+        void mouseEnter(const juce::MouseEvent&) override { repaint(); }
+        void mouseExit(const juce::MouseEvent&) override  { repaint(); }
 
         void setPowerActive(bool on) { powerOn = on; repaint(); }
 
     private:
         float getValue() const;
         void setValue(float newVal);
+        juce::Colour resolveAccent() const;
 
         int iconIndex = 0;
         juce::String labelText;
         juce::String paramID;
-        juce::Colour accentColour;
+        int accentType = 0;
         juce::AudioProcessorValueTreeState& apvts;
         float dragStartValue = 50.0f;
         int dragStartY = 0;
         bool powerOn = true;
     };
 
-    // ---- Custom 12-Chamber Signal Flow Node Card (Advanced Mode) ----
+    // ---- Hardware-Inspired 12-Chamber Signal Flow Card (Advanced Mode) ----
     class ChamberNodeCard : public juce::Component
     {
     public:
         ChamberNodeCard(int index, const juce::String& name, const juce::String& enableParamId,
-                        const juce::String& primaryParamId, juce::Colour accent,
+                        const juce::String& primaryParamId, int accentKind,
                         juce::AudioProcessorValueTreeState& state,
                         std::function<void(int)> onSelect);
 
         void paint(juce::Graphics& g) override;
         void mouseDown(const juce::MouseEvent& e) override;
+        void mouseEnter(const juce::MouseEvent&) override { repaint(); }
+        void mouseExit(const juce::MouseEvent&) override  { repaint(); }
         void setSelected(bool s) { selected = s; repaint(); }
 
     private:
+        juce::Colour resolveAccent() const;
+
         int idx = 0;
         juce::String title;
         juce::String enableID;
         juce::String primaryID;
-        juce::Colour accentCol;
+        int accentType = 0;
         juce::AudioProcessorValueTreeState& apvts;
         std::function<void(int)> selectCallback;
         bool selected = false;
@@ -133,6 +140,7 @@ private:
     };
 
     // ---- Helpers ----
+    void applyThemeColours();
     void setAdvancedMode(bool adv);
     void selectChamber(int chamberIndex);
     void rebuildInspectorControls();
@@ -142,6 +150,7 @@ private:
     void syncBypassButtons();
     void drawTopPillBar(juce::Graphics& g, juce::Rectangle<float> area);
     void drawSimpleCenterpiece(juce::Graphics& g, juce::Rectangle<float> area);
+    void drawLivePitchPill(juce::Graphics& g, juce::Rectangle<float> area, bool active);
     void drawAdvancedVisualizer(juce::Graphics& g, juce::Rectangle<float> area);
     void drawAnalyzeModalOverlay(juce::Graphics& g);
 
@@ -156,7 +165,7 @@ private:
     int bannerTimerTicks = 0;
 
     struct StarSpeck { float x, y, speed, radius; int colIdx; };
-    std::array<StarSpeck, 30> stars {};
+    std::array<StarSpeck, 28> stars {};
 
     // Top Floating Pill Bar Controls
     juce::ComboBox keyRootBox, keyScaleBox, vocalModeBox;
@@ -164,6 +173,7 @@ private:
     juce::TextButton analyzeBtn { "+ ANALYZE" };
     juce::TextButton simpleModeBtn { "SIMPLE" };
     juce::TextButton advModeBtn { "ADVANCED" };
+    juce::TextButton themeToggleBtn { "" };
     juce::TextButton powerToggleBtn { "" };
 
     // Simple Mode Controls

@@ -30,8 +30,8 @@ public:
         reset();
         for (int c = 0; c < 2; ++c)
         {
-            fbHp[c].setCoefficients(BiquadFilter::Type::HighPass, sr, 260.0f, 0.7071f);
-            fbLp[c].setCoefficients(BiquadFilter::Type::LowPass, sr, 4200.0f, 0.7071f);
+            fbHp[c].setCoefficients(BiquadFilter::Type::HighPass, sr, 280.0f, 0.7071f);
+            fbLp[c].setCoefficients(BiquadFilter::Type::LowPass, sr, 3800.0f, 0.7071f);
         }
     }
 
@@ -67,10 +67,9 @@ public:
         const float tapL = delayL.readCubic(dSamp);
         const float tapR = delayR.readCubic(pingPong ? dSamp : dSamp * 1.018f);
 
-        const float fb = clampf(feedback, 0.0f, 0.86f);
-        // Gentle analog tape warmth inside feedback loop prevents digital harshness
-        const float filtL = fastTanh(fbLp[0].process(fbHp[0].process(tapL)) * 1.15f) * 0.90f;
-        const float filtR = fastTanh(fbLp[1].process(fbHp[1].process(tapR)) * 1.15f) * 0.90f;
+        const float fb = clampf(feedback, 0.0f, 0.82f);
+        const float filtL = fbLp[0].process(fbHp[0].process(tapL));
+        const float filtR = fbLp[1].process(fbHp[1].process(tapR));
 
         if (pingPong)
         {
@@ -86,13 +85,13 @@ public:
 
         const float sig = std::max(std::abs(l), std::abs(r));
         const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.008 * sr)));
-        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.220 * sr)));
+        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.240 * sr)));
         duckEnv += (sig - duckEnv) * (sig > duckEnv ? atk : rel);
 
         const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.5f, 0.0f, 0.82f);
-        const float wet = clampf(mix, 0.0f, 1.0f) * duckGain * 0.85f;
-        l += tapL * wet;
-        r += tapR * wet;
+        const float wet = clampf(mix, 0.0f, 0.75f) * duckGain * 0.65f;
+        l += filtL * wet;
+        r += filtR * wet;
     }
 
 private:
@@ -104,10 +103,9 @@ private:
 };
 
 // =============================================================================
-// 10. STUDIO 8-CHANNEL HOUSEHOLDER FDN LUSH VOCAL REVERB + CELESTIAL SHIMMER
-//     - Lexicon / Valhalla-grade dense modulated 8-line Feedback Delay Network
-//     - Zero metallic ringing, 2-stage stereo input diffusion, pre-delay,
-//       independent HF damping, silky filtered +12st Shimmer, and vocal ducking!
+// 10. STUDIO 8-CHANNEL HOUSEHOLDER FDN LUSH VOCAL REVERB + SILKY SHIMMER
+//     - Pure Lexicon/Valhalla-style dense stereo reverb with zero hiss/grain
+//     - Shimmer filtered smoothly (650 Hz - 5.2 kHz) so tails gleam like silk!
 // =============================================================================
 class AstralShimmerReverb
 {
@@ -122,7 +120,6 @@ public:
         preDelayL.prepare(static_cast<int>(sr * 0.16) + 32);
         preDelayR.prepare(static_cast<int>(sr * 0.16) + 32);
 
-        // Input diffusers for immediate lush cloud density
         static constexpr int diffLenL[2] = { 149, 317 };
         static constexpr int diffLenR[2] = { 173, 353 };
         for (int i = 0; i < 2; ++i)
@@ -133,7 +130,6 @@ public:
             inDiffR[i].prepare(static_cast<int>(inDiffLenR[i]) + 32);
         }
 
-        // 8 mutually prime delay lengths spanning 28ms to 68ms for ultra-smooth modal density
         static constexpr int fdnPrimes[kN] = { 1237, 1481, 1753, 2029, 2311, 2593, 2857, 3083 };
         for (int i = 0; i < kN; ++i)
         {
@@ -142,14 +138,16 @@ public:
             dampState[i] = 0.0f;
         }
 
-        shimmerPitchL.prepare(sr, 32.0f);
-        shimmerPitchR.prepare(sr, 35.0f);
-        shimmerLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 8200.0f, 0.7071f);
-        shimmerLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 8200.0f, 0.7071f);
-        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 240.0f, 0.7071f);
-        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 240.0f, 0.7071f);
-        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 12500.0f, 0.65f);
-        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 12500.0f, 0.65f);
+        shimmerPitchL.prepare(sr, 42.0f);
+        shimmerPitchR.prepare(sr, 47.0f);
+        shimmerHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 650.0f, 0.7071f);
+        shimmerHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 650.0f, 0.7071f);
+        shimmerLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
+        shimmerLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
+        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 260.0f, 0.7071f);
+        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 260.0f, 0.7071f);
+        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 9500.0f, 0.65f);
+        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 9500.0f, 0.65f);
         reset();
     }
 
@@ -159,6 +157,7 @@ public:
         for (int i = 0; i < 2; ++i) { inDiffL[i].clear(); inDiffR[i].clear(); }
         for (int i = 0; i < kN; ++i) { fdnLines[i].clear(); dampState[i] = 0.0f; }
         shimmerPitchL.reset(); shimmerPitchR.reset();
+        shimmerHpL.reset(); shimmerHpR.reset();
         shimmerLpL.reset(); shimmerLpR.reset();
         wetHpL.reset(); wetHpR.reset();
         wetLpL.reset(); wetLpR.reset();
@@ -176,43 +175,40 @@ public:
         preDelayL.push(l);
         preDelayR.push(r);
         const float pdSamp = clampf(static_cast<float>(sr * preDelayMs * 0.001), 2.0f, static_cast<float>(sr * 0.14));
-        float inL = preDelayL.readLinear(pdSamp) + shimmerFbL * (shimmerAmount * 0.28f);
-        float inR = preDelayR.readLinear(pdSamp) + shimmerFbR * (shimmerAmount * 0.28f);
+        const float shimAmt = clampf(shimmerAmount, 0.0f, 1.0f);
+        float inL = preDelayL.readLinear(pdSamp) + shimmerFbL * (shimAmt * 0.16f);
+        float inR = preDelayR.readLinear(pdSamp) + shimmerFbR * (shimAmt * 0.16f);
 
-        // 2-stage allpass input diffusion smears plosives into velvety air
         for (int i = 0; i < 2; ++i)
         {
             const float dL = inDiffL[i].readLinear(inDiffLenL[i]);
-            const float vL = inL + dL * 0.55f;
+            const float vL = inL + dL * 0.52f;
             inDiffL[i].push(flushDenormal(vL));
-            inL = dL - vL * 0.55f;
+            inL = dL - vL * 0.52f;
 
             const float dR = inDiffR[i].readLinear(inDiffLenR[i]);
-            const float vR = inR + dR * 0.55f;
+            const float vR = inR + dR * 0.52f;
             inDiffR[i].push(flushDenormal(vR));
-            inR = dR - vR * 0.55f;
+            inR = dR - vR * 0.52f;
         }
 
-        modPhase += kTwoPi * 0.42f / static_cast<float>(sr);
+        modPhase += kTwoPi * 0.36f / static_cast<float>(sr);
         if (modPhase >= kTwoPi) modPhase -= kTwoPi;
 
-        // Read all 8 modulated FDN delay lines
         float x[kN];
         float sum = 0.0f;
-        const float damp = 0.42f - clampf(shimmerAmount, 0.0f, 1.0f) * 0.22f;
-        const float fb   = 0.58f + clampf(decay, 0.0f, 1.0f) * 0.365f; // silky room -> huge 7s cathedral
+        const float damp = 0.48f - shimAmt * 0.16f;
+        const float fb   = 0.56f + clampf(decay, 0.0f, 1.0f) * 0.36f;
 
         for (int i = 0; i < kN; ++i)
         {
-            const float mod = std::sin(modPhase + static_cast<float>(i) * 0.7854f) * 7.5f;
+            const float mod = std::sin(modPhase + static_cast<float>(i) * 0.7854f) * 5.0f;
             const float raw = fdnLines[i].readCubic(baseLen[i] + mod);
             dampState[i] = flushDenormal(raw * (1.0f - damp) + dampState[i] * damp);
             x[i] = dampState[i];
             sum += x[i];
         }
 
-        // Orthogonal Householder reflection matrix: y_i = x_i - (2/N) * sum(x)
-        // Energy-preserving, maximally diffusive, ultra-fast O(N) mixing!
         const float householderTerm = (2.0f / static_cast<float>(kN)) * sum;
         float outL = 0.0f;
         float outR = 0.0f;
@@ -220,43 +216,41 @@ public:
         for (int i = 0; i < kN; ++i)
         {
             const float mixed = x[i] - householderTerm;
-            const float inject = ((i & 1) == 0 ? inL : inR) * 0.35f;
+            const float inject = ((i & 1) == 0 ? inL : inR) * 0.32f;
             fdnLines[i].push(flushDenormal(inject + mixed * fb));
 
-            // Alternating sign stereo decorrelation tap output
             const float sign = ((i & 2) == 0) ? 1.0f : -1.0f;
             if ((i & 1) == 0) outL += x[i] * sign;
             else              outR += x[i] * sign;
         }
 
-        outL *= 0.42f;
-        outR *= 0.42f;
+        outL *= 0.38f;
+        outR *= 0.38f;
 
-        // Silky low-pass-filtered +12st Celestial Shimmer halo
-        if (shimmerAmount > 0.01f)
+        if (shimAmt > 0.04f)
         {
-            shimmerFbL = shimmerLpL.process(fastTanh(shimmerPitchL.process(outL, 2.0f) * 0.85f));
-            shimmerFbR = shimmerLpR.process(fastTanh(shimmerPitchR.process(outR, 2.0f) * 0.85f));
+            shimmerFbL = shimmerLpL.process(shimmerHpL.process(shimmerPitchL.process(outL, 2.0f)));
+            shimmerFbR = shimmerLpR.process(shimmerHpR.process(shimmerPitchR.process(outR, 2.0f)));
         }
         else
         {
-            shimmerFbL *= 0.9f;
-            shimmerFbR *= 0.9f;
+            shimmerFbL *= 0.88f;
+            shimmerFbR *= 0.88f;
         }
 
-        const float cleanL = wetLpL.process(wetHpL.process(outL + shimmerFbL * (shimmerAmount * 0.24f)));
-        const float cleanR = wetLpR.process(wetHpR.process(outR + shimmerFbR * (shimmerAmount * 0.24f)));
+        const float cleanL = wetLpL.process(wetHpL.process(outL + shimmerFbL * (shimAmt * 0.14f)));
+        const float cleanR = wetLpR.process(wetHpR.process(outR + shimmerFbR * (shimAmt * 0.14f)));
 
         const float sig = std::max(std::abs(l), std::abs(r));
         const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.010 * sr)));
-        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.260 * sr)));
+        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.280 * sr)));
         duckEnv += (sig - duckEnv) * (sig > duckEnv ? atk : rel);
 
         const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.2f, 0.0f, 0.72f);
-        const float m = clampf(mix, 0.0f, 1.0f);
-        const float dryScale = 1.0f - m * 0.26f;
-        l = l * dryScale + cleanL * (m * duckGain);
-        r = r * dryScale + cleanR * (m * duckGain);
+        const float m = clampf(mix, 0.0f, 0.85f);
+        const float dryScale = 1.0f - m * 0.22f;
+        l = l * dryScale + cleanL * (m * 0.72f * duckGain);
+        r = r * dryScale + cleanR * (m * 0.72f * duckGain);
     }
 
 private:
@@ -268,7 +262,7 @@ private:
     float baseLen[kN] {};
     float dampState[kN] {};
     DualTapPitchShifter shimmerPitchL, shimmerPitchR;
-    BiquadFilter shimmerLpL, shimmerLpR;
+    BiquadFilter shimmerHpL, shimmerHpR, shimmerLpL, shimmerLpR;
     BiquadFilter wetHpL, wetHpR, wetLpL, wetLpR;
     float modPhase = 0.0f;
     float shimmerFbL = 0.0f, shimmerFbR = 0.0f;
@@ -276,9 +270,8 @@ private:
 };
 
 // =============================================================================
-// 11. TRUE LOOK-AHEAD MASTERING VOCAL LIMITER & STEREO WIDTH STAGE
-//     - 3.5 ms look-ahead delay buffer ensures zero transient clipping on hard
-//       vocal plosives while keeping punchy commercial loudness!
+// 11. LOW-LATENCY 1.5ms LOOK-AHEAD MASTERING VOCAL LIMITER & STEREO WIDTH
+//     - Phase-aligned dry delay buffer keeps DRY/WET A/B 100% click-free!
 // =============================================================================
 class MasteringVocalLimiter
 {
@@ -286,9 +279,11 @@ public:
     void prepare(double sampleRate)
     {
         sr = std::max(8000.0, sampleRate);
-        lookAheadSamples = std::max(16, static_cast<int>(sr * 0.0035)); // 3.5 ms look-ahead
+        lookAheadSamples = std::max(8, static_cast<int>(sr * 0.0015)); // 1.5 ms live-recording friendly!
         laDelayL.prepare(lookAheadSamples + 32);
         laDelayR.prepare(lookAheadSamples + 32);
+        dryDelayL.prepare(lookAheadSamples + 32);
+        dryDelayR.prepare(lookAheadSamples + 32);
         reset();
     }
 
@@ -296,6 +291,8 @@ public:
     {
         laDelayL.clear();
         laDelayR.clear();
+        dryDelayL.clear();
+        dryDelayR.clear();
         env = 1.0f;
         grDb = 0.0f;
     }
@@ -303,11 +300,18 @@ public:
     float getGrDb() const noexcept { return grDb; }
     int getLatencySamples() const noexcept { return lookAheadSamples; }
 
+    inline void alignDrySample(float& dryL, float& dryR) noexcept
+    {
+        dryDelayL.push(dryL);
+        dryDelayR.push(dryR);
+        dryL = dryDelayL.readLinear(static_cast<float>(lookAheadSamples));
+        dryR = dryDelayR.readLinear(static_cast<float>(lookAheadSamples));
+    }
+
     inline void processStereo(float& l, float& r, bool enabled, float width, float outputGainDb, float ceilingDb = -0.3f) noexcept
     {
-        // Mid/Side Stereo Width
         const float mid  = 0.5f * (l + r);
-        const float side = 0.5f * (l - r) * clampf(width, 0.0f, 2.0f);
+        const float side = 0.5f * (l - r) * clampf(width, 0.0f, 1.8f);
         l = mid + side;
         r = mid - side;
 
@@ -318,8 +322,13 @@ public:
         laDelayL.push(l);
         laDelayR.push(r);
 
+        const float delL = laDelayL.readLinear(static_cast<float>(lookAheadSamples));
+        const float delR = laDelayR.readLinear(static_cast<float>(lookAheadSamples));
+
         if (!enabled)
         {
+            l = delL;
+            r = delR;
             grDb *= 0.9f;
             return;
         }
@@ -328,15 +337,10 @@ public:
         const float futurePeak = std::max(std::abs(l), std::abs(r));
         const float neededGain = (futurePeak > ceilLin) ? (ceilLin / futurePeak) : 1.0f;
 
-        // Smooth attack matched to 3.5ms look-ahead window -> transparent brickwall limiting!
-        const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0012 * sr)));
-        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.085 * sr)));
+        const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0006 * sr)));
+        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.090 * sr)));
         env += (neededGain - env) * (neededGain < env ? atk : rel);
 
-        const float delL = laDelayL.readLinear(static_cast<float>(lookAheadSamples));
-        const float delR = laDelayR.readLinear(static_cast<float>(lookAheadSamples));
-
-        // Soft analog safety polish at ceiling
         l = clampf(delL * env, -ceilLin, ceilLin);
         r = clampf(delR * env, -ceilLin, ceilLin);
         grDb = -gainToDb(env);
@@ -344,14 +348,14 @@ public:
 
 private:
     double sr = 44100.0;
-    int lookAheadSamples = 154;
-    RingDelayLine laDelayL, laDelayR;
+    int lookAheadSamples = 66;
+    RingDelayLine laDelayL, laDelayR, dryDelayL, dryDelayR;
     float env = 1.0f;
     float grDb = 0.0f;
 };
 
 // =============================================================================
-// 12. REAL-TIME AUTO-ANALYZE ENGINE (Voice Divination)
+// 12. REAL-TIME AUTO-ANALYZE ENGINE
 // =============================================================================
 class VocalAutoAnalyzer
 {
@@ -361,10 +365,10 @@ public:
         bool valid = false;
         int detectedKeyRoot = 6;
         ScaleType detectedScale = ScaleType::Minor;
-        float suggestedMudCutDb = -2.2f;
-        float suggestedAirDb = 3.2f;
-        float suggestedDeEss = 0.55f;
-        float suggestedCompAmount = 0.58f;
+        float suggestedMudCutDb = -2.0f;
+        float suggestedAirDb = 2.8f;
+        float suggestedDeEss = 0.45f;
+        float suggestedCompAmount = 0.48f;
         float rmsDb = -18.0f;
     };
 
@@ -468,10 +472,10 @@ private:
             const float sibRatio = static_cast<float>(sibEnergy / totalEnergy);
             const float airRatio = static_cast<float>(airEnergy / totalEnergy);
 
-            res.suggestedMudCutDb = -clampf(mudRatio * 14.0f, 0.8f, 5.5f);
-            res.suggestedDeEss    = clampf(0.32f + sibRatio * 3.8f, 0.25f, 0.88f);
-            res.suggestedAirDb    = clampf(5.5f - airRatio * 24.0f, 1.2f, 6.5f);
-            res.suggestedCompAmount = clampf(0.45f + ((-res.rmsDb - 14.0f) * 0.015f), 0.35f, 0.78f);
+            res.suggestedMudCutDb = -clampf(mudRatio * 12.0f, 0.8f, 4.5f);
+            res.suggestedDeEss    = clampf(0.28f + sibRatio * 3.2f, 0.22f, 0.78f);
+            res.suggestedAirDb    = clampf(4.2f - airRatio * 20.0f, 1.0f, 5.2f);
+            res.suggestedCompAmount = clampf(0.42f + ((-res.rmsDb - 14.0f) * 0.012f), 0.32f, 0.68f);
         }
 
         return res;

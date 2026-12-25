@@ -65,6 +65,7 @@ public:
     float getLimiterGainReductionDb() const noexcept { return meterLimGr.load(); }
     float getDetectedPitchHz() const noexcept   { return meterPitchHz.load(); }
     float getDetectedMidi() const noexcept      { return meterPitchMidi.load(); }
+    float getTargetMidi() const noexcept        { return meterTargetMidi.load(); }
     float getCorrectionCents() const noexcept   { return meterPitchCents.load(); }
     float getPitchConfidence() const noexcept   { return meterPitchConf.load(); }
 
@@ -99,6 +100,7 @@ private:
     std::atomic<float> meterLimGr { 0.0f };
     std::atomic<float> meterPitchHz { 0.0f };
     std::atomic<float> meterPitchMidi { 0.0f };
+    std::atomic<float> meterTargetMidi { 0.0f };
     std::atomic<float> meterPitchCents { 0.0f };
     std::atomic<float> meterPitchConf { 0.0f };
 

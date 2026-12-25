@@ -31,10 +31,12 @@ public:
         dblDelayL.prepare(static_cast<int>(sr * 0.08) + 32);
         dblDelayR.prepare(static_cast<int>(sr * 0.08) + 32);
 
-        harmLow.prepare(sr, 34.0f);
-        harmHigh.prepare(sr, 24.0f);
-        harmToneL.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.7f);
-        harmToneR.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.7f);
+        harmLow.prepare(sr, 36.0f);
+        harmHigh.prepare(sr, 28.0f);
+        harmToneL.setCoefficients(BiquadFilter::Type::LowPass, sr, 6200.0f, 0.7f);
+        harmToneR.setCoefficients(BiquadFilter::Type::LowPass, sr, 6200.0f, 0.7f);
+        dblHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 165.0f, 0.7071f);
+        dblHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 165.0f, 0.7071f);
         reset();
     }
 
@@ -48,6 +50,8 @@ public:
         harmHigh.reset();
         harmToneL.reset();
         harmToneR.reset();
+        dblHpL.reset();
+        dblHpR.reset();
         lfoPhaseL = 0.0f;
         lfoPhaseR = 1.5707963f; // 90 deg quadrature offset
     }
@@ -66,43 +70,41 @@ public:
         // 1. STUDIO VOCAL DOUBLER (wide lush L/R vocal double with organic drift)
         if (doublerEnabled && dblMix > 0.005f)
         {
-            const float incL = kTwoPi * 0.68f / static_cast<float>(sr);
-            const float incR = kTwoPi * 0.91f / static_cast<float>(sr);
+            const float incL = kTwoPi * 0.55f / static_cast<float>(sr);
+            const float incR = kTwoPi * 0.77f / static_cast<float>(sr);
             lfoPhaseL += incL; if (lfoPhaseL >= kTwoPi) lfoPhaseL -= kTwoPi;
             lfoPhaseR += incR; if (lfoPhaseR >= kTwoPi) lfoPhaseR -= kTwoPi;
 
             const float modL = std::sin(lfoPhaseL);
             const float modR = std::sin(lfoPhaseR);
 
-            // Detune +/- 5 to +/- 24 cents with slow human drift
-            const float cents = 5.0f + clampf(dblDetune, 0.0f, 1.0f) * 19.0f;
-            const float ratioL = std::pow(2.0f, ( cents + modL * 3.5f) / 1200.0f);
-            const float ratioR = std::pow(2.0f, (-cents + modR * 3.5f) / 1200.0f);
+            // Subtle natural detune +/- 5 to +/- 18 cents (musical, never warbly!)
+            const float cents = 5.0f + clampf(dblDetune, 0.0f, 1.0f) * 13.0f;
+            const float ratioL = std::pow(2.0f, ( cents + modL * 2.2f) / 1200.0f);
+            const float ratioR = std::pow(2.0f, (-cents + modR * 2.2f) / 1200.0f);
 
             const float pL = dblPitchL.process(mono, ratioL);
             const float pR = dblPitchR.process(mono, ratioR);
 
-            dblDelayL.push(pL);
-            dblDelayR.push(pR);
+            dblDelayL.push(dblHpL.process(pL));
+            dblDelayR.push(dblHpR.process(pR));
 
-            // Asymmetric Haas micro-delays (11ms L / 21ms R) + subtle modulation
-            const float spread = 0.5f + clampf(dblWidth, 0.0f, 1.0f) * 0.9f;
-            const float dSamplesL = static_cast<float>(sr * (0.0105 + 0.0022 * modL) * spread);
-            const float dSamplesR = static_cast<float>(sr * (0.0195 + 0.0026 * modR) * spread);
+            // Asymmetric Haas micro-delays (10ms L / 18ms R) + gentle drift
+            const float spread = 0.5f + clampf(dblWidth, 0.0f, 1.0f) * 0.85f;
+            const float dSamplesL = static_cast<float>(sr * (0.0100 + 0.0016 * modL) * spread);
+            const float dSamplesR = static_cast<float>(sr * (0.0185 + 0.0020 * modR) * spread);
 
             const float voiceL = dblDelayL.readCubic(dSamplesL);
             const float voiceR = dblDelayR.readCubic(dSamplesR);
 
-            // Pan width crossfade: width=0 mono-center, width=1 hard L/R wide double
             const float w = clampf(dblWidth, 0.0f, 1.0f);
             const float outL = voiceL * (0.5f + 0.5f * w) + voiceR * (0.5f - 0.5f * w);
             const float outR = voiceR * (0.5f + 0.5f * w) + voiceL * (0.5f - 0.5f * w);
 
             const float m = clampf(dblMix, 0.0f, 1.0f);
-            // At high dblMix (>0.75) gently duck center slightly for dedicated DOUBLE-track usage
-            const float dryScale = 1.0f - std::max(0.0f, m - 0.65f) * 0.7f;
-            l = dryL * dryScale + outL * (m * 0.85f);
-            r = dryR * dryScale + outR * (m * 0.85f);
+            const float dryScale = 1.0f - std::max(0.0f, m - 0.65f) * 0.65f;
+            l = dryL * dryScale + outL * (m * 0.68f);
+            r = dryR * dryScale + outR * (m * 0.68f);
         }
 
         // 2. ASTRAL HARMONY / OCTAVE ENGINE
@@ -157,6 +159,7 @@ private:
     RingDelayLine dblDelayL, dblDelayR;
     DualTapPitchShifter harmLow, harmHigh;
     BiquadFilter harmToneL, harmToneR;
+    BiquadFilter dblHpL, dblHpR;
     float lfoPhaseL = 0.0f, lfoPhaseR = 1.5707963f;
 };
 
