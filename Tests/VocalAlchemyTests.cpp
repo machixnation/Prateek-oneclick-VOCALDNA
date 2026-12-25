@@ -108,10 +108,10 @@ int main(int argc, char* argv[])
         const int adlibCount  = static_cast<int>(proc.presetManager.searchPresets("", VocalCategory::Adlib).size());
         const int doubleCount = static_cast<int>(proc.presetManager.searchPresets("", VocalCategory::Double).size());
 
-        check(total >= 65, "Factory Grimoire contains >= 65 presets (found " + std::to_string(total) + ")");
-        check(mainCount >= 40, "Main Vocal artist presets >= 40 (found " + std::to_string(mainCount) + ")");
-        check(adlibCount >= 15, "Ad-Lib presets >= 15 (found " + std::to_string(adlibCount) + ")");
-        check(doubleCount >= 12, "Double/Harmony presets >= 12 (found " + std::to_string(doubleCount) + ")");
+        check(total >= 160, "Factory Grimoire contains >= 160 presets (found " + std::to_string(total) + ")");
+        check(mainCount >= 115, "Main Vocal artist presets >= 115 (found " + std::to_string(mainCount) + ")");
+        check(adlibCount >= 25, "Ad-Lib presets >= 25 (found " + std::to_string(adlibCount) + ")");
+        check(doubleCount >= 20, "Double/Harmony presets >= 20 (found " + std::to_string(doubleCount) + ")");
 
         // Run audio through EVERY factory preset and assert finite, bounded output
         bool allClean = true;
@@ -141,9 +141,9 @@ int main(int argc, char* argv[])
         check(arIdx >= 0 && proc.presetManager.getPreset(arIdx).artist == "ARIJIT SINGH", "Fuzzy artist search finds 'ARIJIT SINGH'");
 
         const int beforeCount = proc.presetManager.getNumPresets();
-        const int conjIdx = proc.presetManager.conjureAndApplyArtist("Fred Again", VocalCategory::Main, proc.apvts);
-        check(conjIdx == 0 && proc.presetManager.getNumPresets() == beforeCount + 1, "Custom artist conjurer creates new scroll for 'Fred Again'");
-        check(proc.presetManager.getPreset(0).artist == "FRED AGAIN", "Conjured preset title matches 'FRED AGAIN'");
+        const int conjIdx = proc.presetManager.conjureAndApplyArtist("Skrillex Echo", VocalCategory::Main, proc.apvts);
+        check(conjIdx == 0 && proc.presetManager.getNumPresets() == beforeCount + 1, "Custom artist conjurer creates new scroll for 'Skrillex Echo'");
+        check(proc.presetManager.getPreset(0).artist == "SKRILLEX ECHO", "Conjured preset title matches 'SKRILLEX ECHO'");
 
         juce::AudioBuffer<float> buf(2, 4096);
         fillSine(buf, 329.63f, sr, 0.35f);

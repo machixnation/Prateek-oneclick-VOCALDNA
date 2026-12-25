@@ -1,4 +1,4 @@
-name: "Build Prateek VOCAL ALCHEMY Installers (Windows EXE + macOS PKG/DMG)"
+name: "Build Prateek oneclick VOCALDNA Installers (Windows EXE + macOS PKG/DMG)"
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify-dsp-tests:
-    name: "Linux 64-Bit DSP, Preset & UI Validation Suite"
+    name: "Linux 64-Bit DSP, 165+ Presets & UI Validation Suite"
     runs-on: ubuntu-latest
     steps:
       - name: "Checkout repository"
@@ -51,17 +51,17 @@ jobs:
       - name: "Upload Windows Setup EXE Installer"
         uses: actions/upload-artifact@v4
         with:
-          name: Prateek-VOCAL-ALCHEMY-Windows-Setup-EXE
-          path: dist/Prateek_VOCAL_ALCHEMY_*_Windows_Setup.exe
+          name: Prateek-oneclick-VOCALDNA-Windows-Setup-EXE
+          path: dist/Prateek_oneclick_VOCALDNA_*_Windows_Setup.exe
 
       - name: "Upload Raw Windows VST3 + Standalone + Guide"
         uses: actions/upload-artifact@v4
         with:
-          name: Prateek-VOCAL-ALCHEMY-Windows-x64-Raw
+          name: Prateek-oneclick-VOCALDNA-Windows-x64-Raw
           path: |
-            build/PrateekVocalAlchemy_artefacts/Release/VST3/Prateek VOCAL ALCHEMY.vst3
-            build/PrateekVocalAlchemy_artefacts/Release/Standalone/Prateek VOCAL ALCHEMY.exe
-            docs/Prateek_VOCAL_ALCHEMY_User_Guide.html
+            build/PrateekVocalAlchemy_artefacts/Release/VST3/Prateek oneclick VOCALDNA.vst3
+            build/PrateekVocalAlchemy_artefacts/Release/Standalone/Prateek oneclick VOCALDNA.exe
+            docs/Prateek_oneclick_VOCALDNA_User_Guide.html
 
   build-macos-installer:
     name: "macOS Universal All-in-One Installer (PKG + DMG - AU + VST3 + Standalone)"
@@ -83,16 +83,16 @@ jobs:
 
       - name: "Build macOS PKG & DMG Installer"
         run: |
-          chmod +x installer/macos/build_macos_pkg.sh installer/macos/scripts/postinstall installer/macos/Uninstall_Prateek_VOCAL_ALCHEMY.command
+          chmod +x installer/macos/build_macos_pkg.sh installer/macos/scripts/postinstall installer/macos/Uninstall_Prateek_oneclick_VOCALDNA.command
           ./installer/macos/build_macos_pkg.sh --skip-build --build-dir=build
 
       - name: "Upload macOS PKG & DMG Installers"
         uses: actions/upload-artifact@v4
         with:
-          name: Prateek-VOCAL-ALCHEMY-macOS-Universal-Installer
+          name: Prateek-oneclick-VOCALDNA-macOS-Universal-Installer
           path: |
-            dist/Prateek_VOCAL_ALCHEMY_*_macOS_Installer.pkg
-            dist/Prateek_VOCAL_ALCHEMY_*_macOS.dmg
+            dist/Prateek_oneclick_VOCALDNA_*_macOS_Installer.pkg
+            dist/Prateek_oneclick_VOCALDNA_*_macOS.dmg
 
   publish-release:
     name: "Publish All-in-One GitHub Release (on v* tag)"
@@ -114,17 +114,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat << 'EOF' > release-notes.md
-          ### Prateek VOCAL ALCHEMY v1.0.0 — All-in-One Vocal Suite Installers
-          - **Windows 64-bit (`Setup.exe`):** Installs 64-bit VST3, Standalone `.exe`, Start Menu shortcuts, and Offline User Guide.
+          ### Prateek oneclick VOCALDNA — All-in-One Vocal Suite Installers
+          - **Windows 64-bit (`Setup.exe`):** Installs 64-bit VST3 (`Prateek oneclick VOCALDNA.vst3`), Standalone `.exe`, Start Menu shortcuts, and Offline User Guide.
           - **macOS Universal (`.pkg` / `.dmg`):** Installs Apple Silicon + Intel AU (`.component` for Logic Pro), VST3 (`.vst3`), Standalone (`.app`), and Offline User Guide.
-          - **Highlights:** 12-Stage Pro Vocal DSP Chain (Main Vocal · Ad-Libs · Doubles), 67 Artist/Ad-Lib/Double Presets, Type-Any-Artist Custom Chain Conjurer, and Real-Time Voice Auto-Analyze.
+          - **Studio-Grade Highlights:** 165+ Artist, Ad-Lib & Double Presets, Type-Any-Artist Conjurer, 8-Channel Householder FDN Shimmer Reverb, 2x Oversampled Tube/Tape/Arcane Saturation, Dual-Stage 1176+LA-2A Compressor, 3.5 ms Look-Ahead Brickwall Limiter, and Real-Time `+ ANALYZE`.
           EOF
 
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${GITHUB_REPOSITORY}" \
-            release-files/Prateek_VOCAL_ALCHEMY_*_Windows_Setup.exe \
-            release-files/Prateek_VOCAL_ALCHEMY_*_macOS_Installer.pkg \
-            release-files/Prateek_VOCAL_ALCHEMY_*_macOS.dmg \
-            docs/Prateek_VOCAL_ALCHEMY_User_Guide.html \
-            --title "Prateek VOCAL ALCHEMY ${GITHUB_REF_NAME} (Windows EXE + macOS PKG/DMG)" \
+            release-files/Prateek_oneclick_VOCALDNA_*_Windows_Setup.exe \
+            release-files/Prateek_oneclick_VOCALDNA_*_macOS_Installer.pkg \
+            release-files/Prateek_oneclick_VOCALDNA_*_macOS.dmg \
+            docs/Prateek_oneclick_VOCALDNA_User_Guide.html \
+            --title "Prateek oneclick VOCALDNA ${GITHUB_REF_NAME} (Windows EXE + macOS PKG/DMG)" \
             --notes-file release-notes.md

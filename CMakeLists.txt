@@ -11,7 +11,7 @@ if(APPLE)
     endif()
 endif()
 
-project(PrateekVocalAlchemy VERSION 1.0.0 LANGUAGES C CXX)
+project(PrateekVocalAlchemy VERSION 1.1.0 LANGUAGES C CXX)
 
 if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -69,11 +69,11 @@ option(ALCHEMY_COPY_PLUGIN_AFTER_BUILD "Copy built plug-ins to system/user plug-
 option(ALCHEMY_BUILD_TESTS "Build automated DSP & preset verification test suite" ON)
 
 juce_add_plugin(PrateekVocalAlchemy
-    PRODUCT_NAME "Prateek VOCAL ALCHEMY"
+    PRODUCT_NAME "Prateek oneclick VOCALDNA"
     COMPANY_NAME "Prateek Audio"
-    BUNDLE_ID "com.prateekaudio.prateekvocalalchemy"
+    BUNDLE_ID "com.prateekaudio.prateekoneclickvocaldna"
     PLUGIN_MANUFACTURER_CODE Prtk
-    PLUGIN_CODE Valc
+    PLUGIN_CODE Vdna
     FORMATS ${ALCHEMY_PLUGIN_FORMATS}
     COPY_PLUGIN_AFTER_BUILD ${ALCHEMY_COPY_PLUGIN_AFTER_BUILD}
     IS_SYNTH FALSE
@@ -152,7 +152,7 @@ if(ALCHEMY_BUILD_TESTS)
             JUCE_USE_CURL=0
             JUCE_DISPLAY_SPLASH_SCREEN=0
             JUCE_STANDALONE_APPLICATION=0
-            JucePlugin_Name="Prateek VOCAL ALCHEMY"
+            JucePlugin_Name="Prateek oneclick VOCALDNA"
             JucePlugin_Manufacturer="Prateek Audio"
             JucePlugin_IsSynth=0
             JucePlugin_WantsMidiInput=0

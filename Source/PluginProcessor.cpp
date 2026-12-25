@@ -154,6 +154,7 @@ void PrateekVocalAlchemyAudioProcessor::prepareToPlay(double sampleRate, int /*s
     limiterStage.prepare(currentSampleRate);
     autoAnalyzer.prepare(currentSampleRate);
     bypassSmoother.prepare(currentSampleRate, 10.0f, 1.0f);
+    setLatencySamples(limiterStage.getLatencySamples());
 }
 
 void PrateekVocalAlchemyAudioProcessor::releaseResources() {}

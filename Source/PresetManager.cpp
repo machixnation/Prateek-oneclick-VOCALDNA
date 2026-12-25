@@ -103,6 +103,73 @@ std::map<juce::String, float> makeDefaultParams()
         { "lim_on",            1.0f }
     };
 }
+
+// Helper to build a rich calibrated parameter map from concise sonic dimensions
+struct ArtistRecipe
+{
+    const char* artist;
+    const char* scroll;
+    const char* genre;
+    const char* tagline;
+    int keyRoot;
+    int scale;
+    float style, intensity, air, body, space, tune;
+    int satMode;       // 0=Tube, 1=Tape, 2=Arcane
+    float dblMix;      // 0..1
+    float chorusMix;   // 0..1
+    float shimmer;     // 0..1
+    float formant;     // -0.4..+0.4
+    int delayDiv;      // 0=1/4, 1=1/8, 2=1/8D, 3=1/16, 4=Slap
+};
+
+std::map<juce::String, float> recipeToParams(const ArtistRecipe& r)
+{
+    const bool useTune = r.tune >= 18.0f;
+    return {
+        { "macro_style",      r.style },
+        { "macro_intensity",  r.intensity },
+        { "macro_air",        r.air },
+        { "macro_body",       r.body },
+        { "macro_space",      r.space },
+        { "macro_tune",       r.tune },
+
+        { "found_hpf",        juce::jlimit(55.0f, 130.0f, 115.0f - r.body * 0.65f) },
+        { "tune_on",          useTune ? 1.0f : 0.0f },
+        { "tune_speed",       r.tune * 0.01f },
+        { "tune_humanize",    juce::jlimit(0.05f, 0.90f, 1.02f - r.tune * 0.0096f) },
+        { "tune_formant",     r.formant },
+
+        { "eq_body",          (r.body - 52.0f) * 0.095f },
+        { "eq_mud",          -1.4f - (r.intensity * 0.018f) },
+        { "eq_presence",      (r.intensity - 40.0f) * 0.065f },
+        { "eq_air",           (r.air - 32.0f) * 0.095f },
+
+        { "comp_amount",      juce::jlimit(0.38f, 0.90f, r.intensity * 0.0094f) },
+        { "comp_ratio",       juce::jlimit(2.5f, 8.5f, 2.2f + r.intensity * 0.062f) },
+        { "deess_amount",     juce::jlimit(0.42f, 0.84f, 0.36f + r.air * 0.0046f) },
+
+        { "sat_drive",        juce::jlimit(0.18f, 0.84f, r.intensity * 0.0076f) },
+        { "sat_warmth",       juce::jlimit(0.30f, 0.88f, r.body * 0.0105f) },
+        { "sat_mode",         static_cast<float>(r.satMode) },
+
+        { "dbl_on",           r.dblMix > 0.02f ? 1.0f : 0.0f },
+        { "dbl_mix",          r.dblMix },
+        { "chorus_on",        r.chorusMix > 0.02f ? 1.0f : 0.0f },
+        { "chorus_mix",       r.chorusMix },
+
+        { "delay_on",         r.space > 20.0f ? 1.0f : 0.0f },
+        { "delay_mix",        juce::jlimit(0.0f, 0.45f, r.space * 0.0046f) },
+        { "delay_fb",         juce::jlimit(0.16f, 0.62f, 0.14f + r.space * 0.0048f) },
+        { "delay_div",        static_cast<float>(r.delayDiv) },
+        { "delay_duck",       0.68f },
+
+        { "rev_on",           r.space > 12.0f ? 1.0f : 0.0f },
+        { "rev_mix",          juce::jlimit(0.08f, 0.58f, r.space * 0.0056f) },
+        { "rev_decay",        juce::jlimit(0.24f, 0.86f, 0.18f + r.space * 0.0072f) },
+        { "rev_shimmer",      r.shimmer },
+        { "rev_duck",         0.56f }
+    };
+}
 } // namespace
 
 PresetManager::PresetManager()
@@ -153,365 +220,315 @@ void PresetManager::buildFactoryGrimoire()
     presets.clear();
 
     // =========================================================================
-    // A. 40 ICONIC ARTIST MAIN VOCAL PRESETS
+    // A. 122 ICONIC ARTIST MAIN VOCAL PRESETS (EVERY MAJOR GENRE & ERA)
     // =========================================================================
-    addPreset("The Weeknd", "Midnight Halo", "R&B", "Lush dark hall  |  Silky top air  |  Smooth synth polish", VocalCategory::Main, 6, 0, {
-        { "macro_style", 68 }, { "macro_intensity", 66 }, { "macro_air", 78 }, { "macro_body", 60 }, { "macro_space", 68 }, { "macro_tune", 68 },
-        { "tune_speed", 0.68f }, { "tune_humanize", 0.40f }, { "eq_body", 1.2f }, { "eq_air", 4.4f }, { "comp_amount", 0.62f },
-        { "sat_drive", 0.34f }, { "sat_mode", 1.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.16f },
-        { "delay_mix", 0.24f }, { "delay_fb", 0.38f }, { "rev_mix", 0.38f }, { "rev_decay", 0.68f }, { "rev_shimmer", 0.28f }
-    });
+    static const std::vector<ArtistRecipe> kArtistRecipes = {
+        // ---- FLAGSHIP MODERN ICONS ----
+        { "The Weeknd",       "Midnight Halo",     "R&B",       "Lush dark hall | Silky top air | Smooth synth polish",      6, 0,  68, 66, 78, 60, 68, 68, 1, 0.00f, 0.16f, 0.28f,  0.00f, 2 },
+        { "Travis Scott",     "Astral Auto",       "Trap",      "0ms hard pitch lock | Psychedelic ping-pong | Wide shimmer",1, 0,  86, 84, 82, 54, 74, 97, 2, 0.18f, 0.00f, 0.35f,  0.00f, 2 },
+        { "Billie Eilish",    "Obsidian Whisper",  "Alt Pop",   "Ultra-close ASMR breath | Velvet low-mid | Surgical de-ess",7, 0,  40, 46, 90, 74, 24, 36, 0, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
+        { "SZA",              "Velvet Aura",       "R&B",       "Warm triode body | Dreamy neo-soul mist | Natural glide",   3, 0,  64, 58, 68, 76, 60, 56, 0, 0.00f, 0.14f, 0.20f,  0.00f, 2 },
+        { "Drake",            "Nocturne Gold",     "Hip-Hop",   "Warm chest punch | OVO dark plate | Controlled tune",      10, 0,  58, 74, 60, 78, 46, 66, 1, 0.00f, 0.00f, 0.08f,  0.00f, 0 },
+        { "Taylor Swift",     "Celestial Pop",     "Pop",       "Radio-ready gloss | Crisp airy top | Silky studio glue",    2, 1,  58, 64, 84, 56, 44, 50, 0, 0.12f, 0.00f, 0.16f,  0.00f, 2 },
+        { "Ariana Grande",    "Siren Crown",       "Pop",       "Angelic 12kHz sparkle | Whistle headroom | Shimmer halo",   4, 1,  74, 62, 94, 48, 66, 60, 2, 0.18f, 0.00f, 0.38f,  0.05f, 2 },
+        { "Don Toliver",      "Nebula Glide",      "Trap",      "Syrupy vocal formant | Wide ping-pong nebula | Locked tune",9, 0,  86, 78, 76, 60, 84, 94, 2, 0.00f, 0.22f, 0.40f, -0.18f, 2 },
+        { "Playboi Carti",    "Eclipse Rage",      "Rage",      "Molten Arcane overdrive | Razor-fast snap | Bright cut",    4, 3,  92, 95, 86, 48, 54, 98, 2, 0.00f, 0.00f, 0.18f,  0.22f, 1 },
+        { "Yeat",             "Bell Crucible",     "Rage",      "Hyper-compressed front punch | Hard alien autotune",        0, 0,  94, 92, 80, 60, 60, 96, 2, 0.24f, 0.00f, 0.22f, -0.10f, 1 },
 
-    addPreset("Travis Scott", "Astral Auto", "Trap", "0ms hard pitch lock  |  Psychedelic ping-pong  |  Wide shimmer", VocalCategory::Main, 1, 0, {
-        { "macro_style", 86 }, { "macro_intensity", 84 }, { "macro_air", 82 }, { "macro_body", 54 }, { "macro_space", 74 }, { "macro_tune", 97 },
-        { "tune_speed", 0.98f }, { "tune_humanize", 0.06f }, { "eq_presence", 2.8f }, { "eq_air", 4.8f }, { "comp_amount", 0.76f },
-        { "sat_drive", 0.56f }, { "sat_mode", 2.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.18f },
-        { "delay_mix", 0.36f }, { "delay_fb", 0.48f }, { "delay_div", 2.0f }, { "rev_mix", 0.42f }, { "rev_decay", 0.72f }, { "rev_shimmer", 0.35f }
-    });
+        // ---- POP (20+ ICONS) ----
+        { "Sabrina Carpenter","Starlight Silk",    "Pop",       "Glossy modern pop top | Tight comp | Bright shimmer",      10, 1,  64, 68, 88, 52, 46, 62, 0, 0.14f, 0.00f, 0.22f,  0.05f, 2 },
+        { "Olivia Rodrigo",   "Violet Edge",       "Pop",       "Pop-rock tube crunch | Raw emotional presence | Tight plate",9, 1,  70, 78, 76, 58, 40, 44, 0, 0.00f, 0.00f, 0.12f,  0.00f, 4 },
+        { "Tate McRae",       "Neon Pulse",        "Pop",       "Breathy dark pop sheen | Ducking delay | Crisp air",        1, 0,  72, 72, 86, 54, 56, 70, 2, 0.12f, 0.00f, 0.24f,  0.00f, 2 },
+        { "Dua Lipa",         "Disco Prism",       "Pop",       "Punchy club vocal | Sparkling top shelf | Stereo double",  11, 0,  68, 78, 86, 62, 48, 60, 0, 0.18f, 0.00f, 0.20f,  0.00f, 1 },
+        { "Justin Bieber",    "Crystal Pop",       "Pop",       "Effortless silky pop sheen | Smooth pitch | Clean air",     7, 1,  62, 66, 84, 58, 52, 68, 0, 0.10f, 0.00f, 0.22f,  0.00f, 2 },
+        { "Bruno Mars",       "Golden Vintage",    "Pop",       "Classic 70s console tube | Bold dynamic punch | Slapback",  2, 0,  66, 78, 78, 70, 44, 32, 0, 0.00f, 0.00f, 0.12f,  0.00f, 4 },
+        { "Adele",            "Grand Cathedral",   "Pop",       "Rich orchestral body | Uncompressed breath | Concert hall", 0, 0,  54, 60, 74, 78, 72, 24, 0, 0.00f, 0.00f, 0.18f,  0.00f, 0 },
+        { "Ed Sheeran",       "Acoustic Hearth",   "Pop",       "Natural forward clarity | Subtle warmth | Tight room glue", 4, 1,  48, 60, 74, 68, 36, 28, 1, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
+        { "Rihanna",          "Diamond Gloss",     "Pop/R&B",   "Commanding forward vocal | Rich harmonics | Wide halo",    11, 0,  70, 78, 82, 66, 56, 62, 0, 0.14f, 0.00f, 0.20f,  0.00f, 2 },
+        { "Lady Gaga",        "Chrome Diva",       "Pop",       "Arena power vocal | Bold midrange drive | Stadium shimmer", 0, 0,  74, 82, 84, 68, 60, 56, 0, 0.16f, 0.00f, 0.26f,  0.00f, 1 },
+        { "Charli XCX",       "Hyper Brat",        "Hyperpop",  "Razor-tuned club gloss | Bright Arcane exciter | Tight air",6, 0,  90, 88, 92, 46, 50, 96, 2, 0.22f, 0.16f, 0.24f,  0.14f, 3 },
+        { "Chappell Roan",    "Velvet Cabaret",    "Pop",       "Theatrical soaring top | Warm 80s plate | Expressive air",  7, 1,  68, 72, 86, 64, 58, 42, 0, 0.12f, 0.14f, 0.22f,  0.00f, 2 },
+        { "Benson Boone",     "Skyline Belt",      "Pop",       "Huge anthemic chorus belt | Lush cathedral tail | Crisp",   5, 1,  66, 76, 82, 66, 74, 46, 0, 0.14f, 0.00f, 0.32f,  0.00f, 0 },
+        { "Gracie Abrams",    "Bedroom Ribbon",    "Indie Pop", "Close whispered acoustic intimacy | Soft tape glow",        2, 1,  44, 48, 82, 66, 44, 34, 1, 0.00f, 0.00f, 0.16f,  0.00f, 2 },
+        { "Harry Styles",     "Sunset Tape",       "Pop",       "Warm 70s analog tape | Slapback glow | Golden chorus",      4, 1,  64, 64, 76, 70, 54, 36, 1, 0.14f, 0.18f, 0.18f,  0.00f, 4 },
+        { "Shawn Mendes",     "Silver Acoustic",   "Pop",       "Clean bright chest | Smooth optical compression | Airy",    9, 0,  56, 64, 82, 64, 48, 46, 0, 0.00f, 0.00f, 0.16f,  0.00f, 2 },
+        { "Miley Cyrus",      "Smoky Velvet",      "Pop/Rock",  "Raspy analog tube grit | Forward midrange punch | Plate",   9, 0,  68, 78, 76, 72, 46, 38, 0, 0.00f, 0.00f, 0.12f, -0.06f, 4 },
+        { "Doja Cat",         "Cyber Pop",         "Pop/Rap",   "Ultra-crisp vocal cut | Tight slap & throw | Glossy top",   3, 0,  78, 80, 88, 56, 52, 74, 2, 0.16f, 0.00f, 0.22f,  0.08f, 1 },
+        { "The Kid LAROI",    "Heartbreak Glow",   "Pop/Trap",  "Modern melodic pop-trap | Bright air | Ducking echo",       5, 0,  74, 76, 86, 56, 58, 82, 2, 0.14f, 0.00f, 0.24f,  0.04f, 2 },
+        { "Sam Smith",        "Cathedral Silk",    "Pop/Soul",  "Velvet falsetto glow | Rich low-mid | Majestic hall",       9, 0,  58, 58, 80, 74, 76, 44, 0, 0.00f, 0.00f, 0.30f,  0.00f, 0 },
+        { "Michael Jackson",  "Thriller Console",  "Pop",       "Iconic 80s analog punch | Crisp 4kHz bite | Tight plate",   6, 0,  64, 80, 84, 64, 42, 20, 1, 0.10f, 0.12f, 0.14f,  0.00f, 4 },
+        { "Katy Perry",       "Firework Gloss",    "Pop",       "Big bright pop sheen | Wide chorus stack | Arena reverb",   8, 1,  68, 76, 88, 60, 56, 56, 0, 0.20f, 0.00f, 0.24f,  0.00f, 1 },
 
-    addPreset("Billie Eilish", "Obsidian Whisper", "Alt Pop", "Ultra-close ASMR breath  |  Deep velvet low-mid  |  Surgical de-ess", VocalCategory::Main, 7, 0, {
-        { "macro_style", 40 }, { "macro_intensity", 46 }, { "macro_air", 90 }, { "macro_body", 74 }, { "macro_space", 24 }, { "macro_tune", 36 },
-        { "found_hpf", 55.0f }, { "tune_speed", 0.34f }, { "tune_humanize", 0.78f }, { "eq_body", 3.2f }, { "eq_air", 6.2f },
-        { "comp_amount", 0.70f }, { "deess_amount", 0.80f }, { "sat_drive", 0.22f }, { "sat_mode", 0.0f },
-        { "delay_mix", 0.08f }, { "rev_mix", 0.14f }, { "rev_decay", 0.30f }, { "rev_shimmer", 0.08f }
-    });
+        // ---- R&B / SOUL (16+ ICONS) ----
+        { "Frank Ocean",      "Blonde Mist",       "R&B",       "Warm analog tape | Featherweight intimacy | Organic pitch", 5, 1,  52, 48, 72, 68, 54, 40, 1, 0.00f, 0.00f, 0.14f,  0.00f, 2 },
+        { "Brent Faiyaz",     "Satin Smoke",       "R&B",       "Silky dark mid-range | Vintage tape warmth | Cozy room",    8, 0,  54, 56, 62, 78, 52, 50, 1, 0.00f, 0.00f, 0.10f, -0.05f, 2 },
+        { "Summer Walker",    "Honey Mist",        "R&B",       "Warm breathy R&B | Soft optical leveling | Velvet tail",    5, 0,  58, 54, 76, 72, 58, 52, 0, 0.00f, 0.12f, 0.18f,  0.00f, 2 },
+        { "PARTYNEXTDOOR",    "Onyx Afterhours",   "R&B",       "Moody Toronto tune | Filtered echoes | Midnight synth",     6, 0,  78, 68, 66, 68, 74, 88, 1, 0.00f, 0.20f, 0.24f, -0.08f, 2 },
+        { "Bryson Tiller",    "Trapsoul Velvet",   "R&B/Trap",  "Dark trapsoul polish | Smooth chest | Wide lush plate",     1, 0,  70, 70, 72, 70, 64, 76, 1, 0.00f, 0.14f, 0.20f,  0.00f, 2 },
+        { "Daniel Caesar",    "Freudian Hall",     "R&B",       "Warm gospel-soul reverb | Silky natural pitch | Tube glow", 2, 1,  56, 52, 74, 74, 72, 34, 0, 0.00f, 0.00f, 0.24f,  0.00f, 0 },
+        { "Giveon",           "Baritone Obsidian", "R&B",       "Deep resonant baritone warmth | Velvet plate | Clean air", 10, 0,  50, 56, 66, 86, 60, 32, 0, 0.00f, 0.00f, 0.14f, -0.10f, 0 },
+        { "Kehlani",          "Rose Quartz",       "R&B",       "Silky modern R&B sheen | Tight comp | Crisp airy top",      3, 0,  64, 66, 82, 64, 54, 64, 0, 0.12f, 0.00f, 0.20f,  0.00f, 2 },
+        { "H.E.R.",           "Midnight Silk",     "R&B",       "Warm intimate tube tone | Lush dark space | Smooth glide",  6, 0,  60, 56, 74, 74, 64, 48, 0, 0.00f, 0.12f, 0.22f,  0.00f, 2 },
+        { "Kali Uchis",       "Telepatia Dream",   "R&B/Pop",   "Dreamy vintage chorus | Ethereal shimmer | Breathy air",    7, 0,  78, 54, 84, 64, 78, 52, 1, 0.14f, 0.28f, 0.36f,  0.04f, 2 },
+        { "Tyla",             "Amapiano Silk",     "Afro/R&B",  "Glossy airy whisper | Crisp rhythm delay | Tight sparkle",  9, 0,  68, 62, 88, 56, 54, 64, 2, 0.12f, 0.00f, 0.22f,  0.06f, 1 },
+        { "Chris Brown",      "Breezy Shine",      "R&B/Pop",   "Ultra-clean athletic pop-R&B | Crisp tune | Glossy air",    1, 0,  70, 72, 86, 62, 56, 78, 2, 0.16f, 0.00f, 0.24f,  0.00f, 2 },
+        { "Usher",            "Confessions Gold",  "R&B",       "Classic silky 2000s R&B | Warm tube | Velvety hall",       10, 0,  62, 68, 80, 68, 54, 52, 0, 0.12f, 0.00f, 0.18f,  0.00f, 2 },
+        { "Beyonce",          "Sovereign Crown",   "R&B/Pop",   "Commanding studio power | Rich harmonics | Wide stack",     4, 1,  68, 78, 84, 70, 56, 36, 0, 0.18f, 0.00f, 0.22f,  0.00f, 1 },
+        { "Amy Winehouse",    "Back To Tape",      "Soul",      "Vintage 60s ribbon & tape | Spring-like room | Warm grit",  2, 0,  64, 66, 56, 76, 48, 12, 1, 0.00f, 0.00f, 0.06f, -0.05f, 4 },
+        { "Stevie Wonder",    "Motown Sun",        "Soul",      "Golden analog warmth | Natural dynamic joy | Lush chamber", 3, 1,  56, 64, 72, 74, 46, 10, 0, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
 
-    addPreset("SZA", "Velvet Aura", "R&B", "Warm triode body  |  Dreamy neo-soul mist  |  Natural glide", VocalCategory::Main, 3, 0, {
-        { "macro_style", 64 }, { "macro_intensity", 58 }, { "macro_air", 68 }, { "macro_body", 76 }, { "macro_space", 60 }, { "macro_tune", 56 },
-        { "tune_speed", 0.54f }, { "tune_humanize", 0.58f }, { "eq_body", 2.8f }, { "eq_mud", -2.2f }, { "eq_air", 3.4f },
-        { "comp_amount", 0.58f }, { "sat_drive", 0.46f }, { "sat_warmth", 0.82f }, { "sat_mode", 0.0f },
-        { "chorus_on", 1.0f }, { "chorus_mix", 0.14f }, { "rev_mix", 0.34f }, { "rev_decay", 0.62f }, { "rev_shimmer", 0.20f }
-    });
+        // ---- TRAP / MELODIC RAP (17+ ICONS) ----
+        { "Future",           "Pluto Chamber",     "Trap",      "Heavy trap autotune | Gritty low-mid | Slap + dark hall",   2, 0,  80, 84, 70, 66, 60, 95, 0, 0.00f, 0.00f, 0.18f, -0.08f, 2 },
+        { "Lil Uzi Vert",     "Hypernova",         "Trap",      "Bright futuristic pitch | Crisp high-energy | Wide echo",  11, 0,  84, 84, 88, 46, 60, 94, 2, 0.14f, 0.00f, 0.24f,  0.10f, 1 },
+        { "Post Malone",      "Stardust Vibrato",  "Pop/Trap",  "Wide vibrato-friendly tune | Warm grit | Lush arena",       0, 1,  76, 76, 74, 66, 78, 84, 1, 0.00f, 0.18f, 0.26f,  0.00f, 2 },
+        { "Lil Baby",         "Atlanta Crisp",     "Trap",      "Punchy fast autotune | Razor presence | Clean tight tail",  6, 0,  72, 82, 82, 58, 44, 92, 2, 0.00f, 0.00f, 0.12f,  0.00f, 1 },
+        { "Gunna",            "Drip Silk",         "Trap",      "Silky smooth melodic tune | Crisp airy top | Clean bounce", 1, 0,  76, 74, 84, 60, 56, 90, 2, 0.12f, 0.00f, 0.20f,  0.00f, 2 },
+        { "Young Thug",       "Slime Alchemy",     "Trap",      "Expressive bright autotune | Elastic presence | Spacey",    4, 0,  84, 78, 86, 52, 62, 95, 2, 0.00f, 0.14f, 0.26f,  0.12f, 2 },
+        { "21 Savage",        "Dagger Dry",        "Trap",      "Ice-cold dry vocal punch | Heavy 1176 bite | Dark chest",   9, 0,  50, 86, 68, 76, 22, 16, 0, 0.00f, 0.00f, 0.04f, -0.10f, 4 },
+        { "Juice WRLD",       "999 Astral",        "Emo Trap",  "Emotional bright autotune | Wide shimmer reverb | Clean",   7, 0,  78, 76, 84, 58, 72, 92, 2, 0.14f, 0.00f, 0.34f,  0.04f, 2 },
+        { "XXXTENTACION",     "Raw Eclipse",       "Emo Trap",  "Intimate lo-fi grit | Raw emotional punch | Dark room",     4, 0,  74, 84, 70, 68, 52, 42, 0, 0.16f, 0.00f, 0.16f,  0.00f, 4 },
+        { "Kid Cudi",         "Moon Hum",          "Psych Trap","Deep humming baritone | Huge cosmic shimmer | Warm tape",   0, 0,  78, 62, 66, 82, 86, 54, 1, 0.20f, 0.22f, 0.44f, -0.12f, 0 },
+        { "Roddy Ricch",      "Box Gold",          "Trap",      "Clean forward melodic trap | Tight pitch lock | Glossy",    10, 0, 74, 78, 84, 60, 54, 90, 2, 0.00f, 0.00f, 0.20f,  0.00f, 2 },
+        { "Polo G",           "Piano Cry",         "Trap",      "Emotional melodic clarity | Crisp presence | Warm hall",    7, 0,  68, 76, 82, 62, 60, 86, 0, 0.00f, 0.00f, 0.22f,  0.00f, 2 },
+        { "Trippie Redd",     "Neon Howl",         "Emo Trap",  "Screaming bright tube drive | Wide echo | Shimmer space",   3, 0,  86, 86, 84, 56, 72, 88, 2, 0.18f, 0.16f, 0.32f,  0.08f, 2 },
+        { "Ty Dolla $ign",    "Hook Velvet",       "R&B/Trap",  "Rich silky chorus lead | Warm stacked harmonics | Lush",    5, 0,  72, 70, 82, 72, 62, 76, 0, 0.24f, 0.14f, 0.24f,  0.00f, 2 },
+        { "Nav",              "XO Chrome",         "Trap",      "Zero-ms clean robotic lock | Glossy high-end | Wide pad",   6, 0,  82, 74, 84, 54, 68, 98, 2, 0.00f, 0.18f, 0.28f,  0.04f, 2 },
+        { "Metro Vocal",      "Heroes Chamber",    "Trap",      "Cinematic dark trap vocal | Deep low-mid | Cathedral tail", 1, 0,  80, 78, 76, 70, 74, 88, 1, 0.16f, 0.00f, 0.32f, -0.12f, 2 },
+        { "Dom Corleo",       "Underground Haze",  "Trap/Rage", "Hazy atmospheric autotune | Wide stereo echo | Dark shine", 8, 0,  86, 80, 82, 54, 72, 95, 2, 0.18f, 0.16f, 0.30f,  0.06f, 1 },
 
-    addPreset("Drake", "Nocturne Gold", "Hip-Hop", "Warm chest punch  |  OVO dark plate  |  Controlled melodic tune", VocalCategory::Main, 10, 0, {
-        { "macro_style", 58 }, { "macro_intensity", 74 }, { "macro_air", 60 }, { "macro_body", 78 }, { "macro_space", 46 }, { "macro_tune", 66 },
-        { "tune_speed", 0.66f }, { "tune_humanize", 0.42f }, { "eq_body", 2.6f }, { "eq_presence", 2.0f }, { "eq_air", 2.2f },
-        { "comp_amount", 0.72f }, { "comp_ratio", 5.0f }, { "sat_drive", 0.42f }, { "sat_mode", 1.0f },
-        { "delay_mix", 0.18f }, { "delay_div", 0.0f }, { "rev_mix", 0.28f }, { "rev_decay", 0.52f }, { "rev_shimmer", 0.06f }
-    });
+        // ---- RAGE / PLUGG / HYPERPOP (10 ICONS) ----
+        { "Ken Carson",       "Chaos Crucible",    "Rage",      "Aggressive saturation bite | 0ms hard tune | Bright cut",     1, 3,  92, 94, 88, 52, 48, 98, 2, 0.18f, 0.00f, 0.16f,  0.14f, 1 },
+        { "Destroy Lonely",   "No Stylist Mist",   "Rage",      "Dark ambient rage vocal | Wide reverb halo | Locked tune",  6, 0,  88, 82, 78, 58, 76, 96, 2, 0.14f, 0.18f, 0.34f, -0.06f, 2 },
+        { "SoFaygo",          "Pink Starlight",    "Rage/Pop",  "Bright melodic airy rage | Sparkling top | Shimmer delay",  9, 0,  86, 78, 90, 50, 68, 95, 2, 0.16f, 0.14f, 0.34f,  0.12f, 2 },
+        { "Summrs",           "Pluggnb Cloud",     "Pluggnb",   "Airy pluggnb crystal sheen | Fast tune | Dreamy echo",      4, 1,  82, 70, 90, 52, 68, 94, 2, 0.14f, 0.16f, 0.34f,  0.08f, 2 },
+        { "Autumn!",          "Twinuzis Air",      "Pluggnb",   "Clean silky pluggnb vocal | High shimmer | Tight bounce",   7, 1,  80, 72, 88, 54, 62, 93, 2, 0.12f, 0.12f, 0.28f,  0.04f, 1 },
+        { "PinkPantheress",   "UK Garage Silk",    "Hyperpop",  "Whisper-light dreamy vocal | Clean soft air | Cozy width",  2, 1,  66, 54, 90, 52, 56, 58, 1, 0.18f, 0.18f, 0.26f,  0.08f, 3 },
+        { "Bladee",           "Drain Crystal",     "Hyperpop",  "Icy ethereal autotune | Heavy shimmer wash | Glassy top",  11, 0,  94, 72, 90, 42, 84, 98, 2, 0.22f, 0.26f, 0.50f,  0.16f, 2 },
+        { "Glaive",           "Hyper Glitch",      "Hyperpop",  "Crisp high-energy pop-rage | Bright formant | Punchy",      5, 1,  88, 86, 92, 48, 52, 95, 2, 0.20f, 0.14f, 0.24f,  0.18f, 3 },
+        { "100 gecs",         "Neon Overdrive",    "Hyperpop",  "Extreme Arcane drive | Formant pitch snap | Wild width",    0, 1,  96, 94, 94, 42, 54, 99, 2, 0.28f, 0.22f, 0.26f,  0.34f, 3 },
+        { "Nettspend",        "Static Youth",      "Rage",      "Raw crunchy rage vocal | Aggressive high-mid | Fast lock",  4, 0,  90, 92, 86, 52, 46, 96, 2, 0.16f, 0.00f, 0.16f,  0.12f, 1 },
 
-    addPreset("Taylor Swift", "Celestial Pop", "Pop", "Radio-ready gloss  |  Crisp airy top  |  Silky studio glue", VocalCategory::Main, 2, 1, {
-        { "macro_style", 58 }, { "macro_intensity", 64 }, { "macro_air", 84 }, { "macro_body", 56 }, { "macro_space", 44 }, { "macro_tune", 50 },
-        { "tune_speed", 0.48f }, { "tune_humanize", 0.64f }, { "eq_presence", 2.4f }, { "eq_air", 5.2f }, { "comp_amount", 0.64f },
-        { "deess_amount", 0.62f }, { "sat_drive", 0.30f }, { "sat_mode", 0.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.12f },
-        { "delay_mix", 0.16f }, { "rev_mix", 0.24f }, { "rev_decay", 0.48f }, { "rev_shimmer", 0.16f }
-    });
+        // ---- HIP-HOP / RAP (12+ ICONS) ----
+        { "Kendrick Lamar",   "Obsidian Verse",    "Hip-Hop",   "Razor-dry lyrical punch | Surgical 1176 bite | Zero mud",   1, 0,  48, 86, 70, 72, 18, 10, 0, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
+        { "Eminem",           "Razor Double",      "Hip-Hop",   "Hyper-articulate rap cut | Fast FET slam | Micro-double",   9, 0,  64, 92, 78, 64, 22,  0, 0, 0.20f, 0.00f, 0.06f,  0.00f, 4 },
+        { "A$AP Rocky",       "Clouded Chrome",    "Hip-Hop",   "Hazy pitched swagger | Tape saturation | Psychedelic echo", 7, 0,  76, 74, 66, 70, 66, 56, 1, 0.00f, 0.18f, 0.24f, -0.06f, 2 },
+        { "Tyler The Creator","Analog Prism",      "Hip-Hop",   "Warm tape character | Vintage chorus | Crisp punch",        3, 1,  72, 72, 68, 72, 42, 34, 1, 0.00f, 0.22f, 0.12f, -0.06f, 4 },
+        { "J. Cole",          "Dreamville Warmth", "Hip-Hop",   "Natural warm console rap | Honest chest | Subtle room",     2, 0,  50, 78, 70, 76, 24, 10, 1, 0.00f, 0.00f, 0.06f,  0.00f, 4 },
+        { "Kanye West",       "Graduation Gold",   "Hip-Hop",   "Bold iconic vocal punch | Warm 808s tune option | Grand",   5, 0,  72, 84, 78, 70, 48, 68, 0, 0.14f, 0.00f, 0.20f,  0.00f, 0 },
+        { "Jay-Z",            "Blueprint Console", "Hip-Hop",   "Classic NYC SSL clarity | Confident low-mid | Dry impact", 10, 0,  48, 82, 72, 78, 16,  0, 0, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
+        { "Nas",              "Illmatic Tape",     "Hip-Hop",   "Golden-era warm tape | Crisp boom-bap cut | Tight room",    4, 0,  52, 80, 68, 74, 20,  0, 1, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
+        { "Lil Wayne",        "Carter Tune",       "Hip-Hop",   "Iconic raspy autotune bite | Crisp presence | Slap echo",   7, 0,  76, 84, 80, 62, 44, 86, 2, 0.12f, 0.00f, 0.14f,  0.06f, 1 },
+        { "Central Cee",      "London Drill",      "UK Drill",  "Ultra-present crisp UK vocal | Surgical low cut | Tight",   1, 0,  58, 86, 82, 66, 26, 24, 0, 0.00f, 0.00f, 0.06f,  0.00f, 3 },
+        { "Stormzy",          "Heavy Grime",       "UK Rap",    "Massive baritone authority | Heavy FET glue | Dark punch",  4, 0,  54, 88, 72, 82, 24, 10, 0, 0.12f, 0.00f, 0.06f, -0.08f, 4 },
+        { "Nicki Minaj",      "Pink Diamond",      "Hip-Hop",   "Bright sharp presence | Punchy pop-rap glue | Glossy air", 11, 0,  68, 86, 88, 56, 38, 48, 2, 0.14f, 0.00f, 0.16f,  0.06f, 1 },
 
-    addPreset("Ariana Grande", "Siren Crown", "Pop", "Angelic 12kHz sparkle  |  Silky whistle headroom  |  Celestial shimmer", VocalCategory::Main, 4, 1, {
-        { "macro_style", 74 }, { "macro_intensity", 62 }, { "macro_air", 94 }, { "macro_body", 48 }, { "macro_space", 66 }, { "macro_tune", 60 },
-        { "found_hpf", 105.0f }, { "tune_speed", 0.58f }, { "tune_humanize", 0.52f }, { "eq_air", 6.8f }, { "comp_amount", 0.60f },
-        { "deess_amount", 0.68f }, { "sat_drive", 0.28f }, { "sat_mode", 2.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.18f },
-        { "rev_mix", 0.38f }, { "rev_decay", 0.66f }, { "rev_shimmer", 0.38f }
-    });
+        // ---- BOLLYWOOD / PUNJABI / INDIAN POP & RAP (16 ICONS) ----
+        { "Arijit Singh",     "Soul Sanctum",      "Bollywood", "Silky tube emotion | Velvet low-mids | Orchestral hall",    9, 0,  62, 58, 78, 74, 74, 44, 0, 0.00f, 0.00f, 0.26f,  0.00f, 2 },
+        { "AP Dhillon",       "Midnight Synth",    "Punjabi",   "Retro synthwave gloss | Crisp melodic tune | Chorus echo",  6, 0,  76, 72, 82, 58, 70, 82, 1, 0.00f, 0.20f, 0.28f,  0.00f, 2 },
+        { "Diljit Dosanjh",   "Solar Anthem",      "Punjabi",   "Bold arena vocal punch | Golden tube shine | Crisp cut",    7, 1,  70, 82, 80, 72, 52, 66, 0, 0.12f, 0.00f, 0.18f,  0.00f, 1 },
+        { "King",             "Royal Mirage",      "Indian Pop","Modern glossy R&B-pop vocal | Smooth air | Ducking throw",  2, 0,  68, 70, 84, 62, 58, 74, 2, 0.10f, 0.00f, 0.22f,  0.00f, 2 },
+        { "Divine",           "Gully Iron",        "Desi Rap",  "Hard Mumbai rap punch | Aggressive FET bite | Zero wash",   4, 0,  52, 90, 72, 76, 16,  0, 0, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
+        { "Prateek Kuhad",    "Amber Acoustic",    "Indie",     "Intimate organic ribbon tone | Delicate room | Warm tape",  0, 1,  46, 44, 72, 70, 48, 22, 1, 0.00f, 0.00f, 0.12f,  0.00f, 2 },
+        { "Shreya Ghoshal",   "Celestial Velvet",  "Bollywood", "Pure crystalline classical air | Silky shimmer | Zero grit",  2, 1,  60, 52, 92, 58, 72, 32, 0, 0.00f, 0.00f, 0.34f,  0.00f, 0 },
+        { "Atif Aslam",       "Sufi Flame",        "Bollywood", "Soaring passionate high-mid | Rich hall | Warm tube glow",  9, 0,  66, 70, 80, 70, 72, 46, 0, 0.00f, 0.00f, 0.24f,  0.00f, 2 },
+        { "Sonu Nigam",       "Golden Playback",   "Bollywood", "Ultra-clear dynamic playback | Balanced body | Lush plate", 5, 1,  56, 62, 84, 68, 62, 24, 0, 0.00f, 0.00f, 0.20f,  0.00f, 0 },
+        { "KK",               "Eternal Arena",     "Bollywood", "Rock-ballad tube warmth | Commanding belt | Grand hall",    4, 0,  64, 74, 80, 70, 68, 28, 0, 0.00f, 0.00f, 0.22f,  0.00f, 0 },
+        { "Darshan Raval",    "Monsoon Air",       "Indian Pop","Silky modern romantic pop | Soft bright air | Smooth hall", 7, 0,  62, 62, 84, 64, 62, 58, 0, 0.00f, 0.12f, 0.22f,  0.00f, 2 },
+        { "Karan Aujla",      "Geetan Punch",      "Punjabi",   "Hard-hitting modern Punjabi | Crisp top | Tight bounce",    1, 0,  72, 84, 82, 70, 46, 72, 2, 0.12f, 0.00f, 0.16f,  0.00f, 1 },
+        { "Sidhu Moose Wala", "Legend Baritone",   "Punjabi",   "Deep commanding authority | Bold chest | Powerful punch",   2, 0,  62, 86, 74, 84, 42, 48, 0, 0.14f, 0.00f, 0.12f, -0.08f, 1 },
+        { "Shubh",            "Still Rollin",      "Punjabi",   "Clean icy modern groove | Tight dark plate | Crisp tune",   6, 0,  70, 78, 80, 66, 52, 78, 1, 0.00f, 0.00f, 0.18f,  0.00f, 1 },
+        { "Badshah",          "Club Bass Vox",     "Desi Pop",  "Big party rap clarity | Punchy limiter | Slapback width",   0, 0,  64, 86, 78, 74, 34, 44, 0, 0.16f, 0.00f, 0.12f,  0.00f, 4 },
+        { "KR$NA",            "Surgical Bars",     "Desi Rap",  "Hyper-clear fast-flow rap | Zero mud | Razor 3kHz cut",     9, 0,  48, 88, 78, 66, 16,  0, 0, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
 
-    addPreset("Don Toliver", "Nebula Glide", "Trap", "Syrupy vocal formant  |  Wide ping-pong nebula  |  Locked harmony", VocalCategory::Main, 9, 0, {
-        { "macro_style", 86 }, { "macro_intensity", 78 }, { "macro_air", 76 }, { "macro_body", 60 }, { "macro_space", 84 }, { "macro_tune", 94 },
-        { "tune_speed", 0.94f }, { "tune_humanize", 0.12f }, { "tune_formant", -0.18f }, { "comp_amount", 0.72f },
-        { "sat_drive", 0.50f }, { "sat_mode", 2.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.22f },
-        { "delay_mix", 0.38f }, { "delay_fb", 0.52f }, { "rev_mix", 0.46f }, { "rev_decay", 0.78f }, { "rev_shimmer", 0.40f }
-    });
+        // ---- LATIN / AFROBEATS / K-POP (10 ICONS) ----
+        { "Bad Bunny",        "Solar Fuego",       "Latin",     "Thick baritone presence | Tight modern tune | 1/8 delay",   4, 0,  74, 80, 76, 76, 52, 84, 0, 0.12f, 0.00f, 0.16f, -0.06f, 1 },
+        { "Karol G",          "Bichota Shine",     "Latin Pop", "Glossy bright Latin pop | Punchy rhythm throw | Airy",      7, 0,  70, 76, 88, 60, 52, 74, 2, 0.16f, 0.00f, 0.22f,  0.04f, 1 },
+        { "Peso Pluma",       "Corrido Gold",      "Regional",  "Raw forward presence | Crisp acoustic cut | Subtle room",   2, 0,  60, 76, 80, 62, 40, 56, 0, 0.00f, 0.00f, 0.10f,  0.00f, 4 },
+        { "Feid",             "Ferxxo Neon",       "Reggaeton", "Crisp melodic reggaeton tune | Wide chorus | Bright top",   6, 0,  78, 76, 84, 60, 60, 88, 2, 0.14f, 0.16f, 0.24f,  0.00f, 1 },
+        { "Rosalia",          "Motomami Glass",    "Avant Pop", "Ultra-detailed crystalline voice | Dramatic dry-to-hall",   9, 3,  80, 72, 90, 62, 58, 64, 2, 0.00f, 0.00f, 0.30f,  0.04f, 2 },
+        { "Burna Boy",        "Afro Giant",        "Afrobeats", "Rich rhythmic baritone | Warm analog punch | Groove echo",  5, 0,  66, 78, 76, 78, 52, 62, 0, 0.14f, 0.00f, 0.16f, -0.05f, 1 },
+        { "Wizkid",           "Essence Breeze",    "Afrobeats", "Silky laid-back glide | Warm mellow air | Lush tropical",   3, 0,  64, 62, 78, 68, 62, 74, 1, 0.00f, 0.14f, 0.22f,  0.00f, 2 },
+        { "Rema",             "Rave Shimmer",      "Afrobeats", "Bright melodic afro-rave | Crisp tune | Wide bounce delay", 1, 0,  78, 76, 86, 58, 62, 86, 2, 0.14f, 0.00f, 0.26f,  0.06f, 1 },
+        { "BTS Jungkook",     "Golden K-Pop",      "K-Pop",     "Ultra-polished glossy K-Pop | Razor air | Silky double",    7, 1,  70, 72, 92, 58, 54, 70, 2, 0.18f, 0.00f, 0.26f,  0.04f, 2 },
+        { "NewJeans",         "Velvet Y2K",        "K-Pop",     "Breezy Y2K R&B pop | Featherlight air | Soft micro-chorus", 5, 1,  68, 58, 90, 56, 56, 62, 1, 0.18f, 0.22f, 0.24f,  0.05f, 2 },
 
-    addPreset("Playboi Carti", "Eclipse Rage", "Rage", "Molten Arcane overdrive  |  Razor-fast pitch snap  |  Bright aggressive cut", VocalCategory::Main, 4, 3, {
-        { "macro_style", 92 }, { "macro_intensity", 95 }, { "macro_air", 86 }, { "macro_body", 48 }, { "macro_space", 54 }, { "macro_tune", 98 },
-        { "found_hpf", 115.0f }, { "tune_speed", 0.99f }, { "tune_humanize", 0.04f }, { "tune_formant", 0.22f },
-        { "eq_presence", 4.2f }, { "eq_air", 5.5f }, { "comp_amount", 0.86f }, { "comp_ratio", 7.5f },
-        { "sat_drive", 0.82f }, { "sat_mode", 2.0f }, { "delay_mix", 0.28f }, { "rev_mix", 0.30f }, { "rev_decay", 0.56f }
-    });
+        // ---- INDIE / ROCK / ELECTRONIC (10 ICONS) ----
+        { "Lana Del Rey",     "Cinematic Veil",    "Indie",     "Vintage cathedral plate | Dreamy golden ribbon warmth",     8, 1,  68, 50, 72, 74, 88, 30, 1, 0.00f, 0.00f, 0.28f,  0.00f, 0 },
+        { "Tame Impala",      "Astral Phaser",     "Psych",     "Dreamy psychedelic tape | Lush chorus swirl | Echo halo",   2, 2,  90, 64, 74, 56, 90, 42, 1, 0.00f, 0.42f, 0.34f,  0.00f, 2 },
+        { "Coldplay",         "Skyline Shimmer",   "Alt Rock",  "Anthemic stadium reverb | Silky shimmer halo | Warm chest", 5, 1,  66, 64, 80, 68, 82, 36, 0, 0.00f, 0.00f, 0.42f,  0.00f, 0 },
+        { "Arctic Monkeys",   "AM Velvet",         "Indie Rock","Dark moody tape drive | Vintage slapback | Cool midrange",  7, 0,  64, 74, 62, 74, 48, 16, 1, 0.00f, 0.00f, 0.10f, -0.06f, 4 },
+        { "Radiohead",        "Ghost Chamber",     "Alt Rock",  "Haunting ethereal hall | Delicate falsetto air | Tape",     4, 0,  76, 56, 76, 62, 84, 24, 1, 0.00f, 0.16f, 0.38f,  0.00f, 0 },
+        { "Linkin Park",      "Hybrid Drive",      "Rock",      "Aggressive screaming rock tube | Tight wall | Punchy cut",  1, 0,  78, 92, 82, 68, 46, 26, 0, 0.22f, 0.00f, 0.14f,  0.00f, 1 },
+        { "Freddie Mercury",  "Bohemian Crown",    "Rock",      "Majestic operatic projection | Golden console | Wide",     10, 1,  68, 78, 82, 72, 62, 10, 0, 0.18f, 0.00f, 0.20f,  0.00f, 0 },
+        { "Fred Again",       "Delilah Mist",      "Electronic","Intimate chopped-vocal shimmer | Warm tape | Club space",   6, 0,  80, 66, 84, 62, 74, 68, 1, 0.16f, 0.20f, 0.38f,  0.04f, 2 },
+        { "Daft Punk",        "Prism Droid",       "Electronic","Hyper-locked crisp synth voice | Dimension chorus | Clean", 9, 0,  94, 76, 86, 54, 58, 99, 2, 0.24f, 0.36f, 0.28f,  0.10f, 1 },
+        { "Clairo",           "Lo-Fi Blossom",     "Indie",     "Soft cozy bedroom tape | Warm rounded lows | Gentle room",  0, 1,  50, 44, 70, 70, 50, 34, 1, 0.12f, 0.16f, 0.14f,  0.00f, 2 }
+    };
 
-    addPreset("Yeat", "Bell Crucible", "Rage", "Hyper-compressed front punch  |  Hard alien autotune  |  Dark grit", VocalCategory::Main, 0, 0, {
-        { "macro_style", 94 }, { "macro_intensity", 92 }, { "macro_air", 80 }, { "macro_body", 60 }, { "macro_space", 60 }, { "macro_tune", 96 },
-        { "tune_speed", 0.97f }, { "tune_humanize", 0.05f }, { "eq_presence", 3.6f }, { "comp_amount", 0.88f }, { "comp_ratio", 8.0f },
-        { "sat_drive", 0.76f }, { "sat_mode", 2.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.24f }, { "delay_mix", 0.30f }, { "rev_mix", 0.32f }
-    });
-
-    addPreset("Frank Ocean", "Blonde Mist", "R&B", "Warm analog tape  |  Featherweight intimacy  |  Organic pitch", VocalCategory::Main, 5, 1, {
-        { "macro_style", 52 }, { "macro_intensity", 48 }, { "macro_air", 72 }, { "macro_body", 68 }, { "macro_space", 54 }, { "macro_tune", 40 },
-        { "tune_speed", 0.38f }, { "tune_humanize", 0.74f }, { "eq_body", 2.0f }, { "eq_air", 3.2f }, { "comp_amount", 0.48f },
-        { "sat_drive", 0.44f }, { "sat_warmth", 0.85f }, { "sat_mode", 1.0f }, { "rev_mix", 0.32f }, { "rev_decay", 0.58f }, { "rev_shimmer", 0.14f }
-    });
-
-    addPreset("Future", "Pluto Chamber", "Trap", "Heavy trap autotune  |  Gritty low-mid weight  |  Slap + dark hall", VocalCategory::Main, 2, 0, {
-        { "macro_style", 80 }, { "macro_intensity", 84 }, { "macro_air", 70 }, { "macro_body", 66 }, { "macro_space", 60 }, { "macro_tune", 95 },
-        { "tune_speed", 0.96f }, { "tune_humanize", 0.08f }, { "eq_body", 2.2f }, { "eq_presence", 2.8f }, { "comp_amount", 0.78f },
-        { "sat_drive", 0.58f }, { "sat_mode", 0.0f }, { "delay_mix", 0.28f }, { "delay_fb", 0.42f }, { "rev_mix", 0.34f }, { "rev_decay", 0.62f }
-    });
-
-    addPreset("Sabrina Carpenter", "Starlight Silk", "Pop", "Glossy modern pop top  |  Tight compression  |  Bright shimmer", VocalCategory::Main, 10, 1, {
-        { "macro_style", 64 }, { "macro_intensity", 68 }, { "macro_air", 88 }, { "macro_body", 52 }, { "macro_space", 46 }, { "macro_tune", 62 },
-        { "eq_presence", 2.6f }, { "eq_air", 5.8f }, { "comp_amount", 0.68f }, { "deess_amount", 0.64f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.14f },
-        { "delay_mix", 0.18f }, { "rev_mix", 0.24f }, { "rev_shimmer", 0.22f }
-    });
-
-    addPreset("Olivia Rodrigo", "Violet Edge", "Pop", "Pop-rock tube crunch  |  Raw emotional presence  |  Tight plate", VocalCategory::Main, 9, 1, {
-        { "macro_style", 70 }, { "macro_intensity", 78 }, { "macro_air", 76 }, { "macro_body", 58 }, { "macro_space", 40 }, { "macro_tune", 44 },
-        { "tune_speed", 0.42f }, { "tune_humanize", 0.68f }, { "eq_presence", 3.4f }, { "comp_amount", 0.74f },
-        { "sat_drive", 0.62f }, { "sat_mode", 0.0f }, { "delay_mix", 0.16f }, { "delay_div", 4.0f }, { "rev_mix", 0.22f }
-    });
-
-    addPreset("Tate McRae", "Neon Pulse", "Pop", "Breathy dark pop sheen  |  Punchy sidechain delay  |  Crisp air", VocalCategory::Main, 1, 0, {
-        { "macro_style", 72 }, { "macro_intensity", 72 }, { "macro_air", 86 }, { "macro_body", 54 }, { "macro_space", 56 }, { "macro_tune", 70 },
-        { "eq_air", 5.4f }, { "comp_amount", 0.70f }, { "sat_drive", 0.38f }, { "sat_mode", 2.0f },
-        { "delay_mix", 0.26f }, { "delay_duck", 0.80f }, { "rev_mix", 0.30f }, { "rev_shimmer", 0.24f }
-    });
-
-    addPreset("Post Malone", "Stardust Vibrato", "Pop/Trap", "Wide vibrato-friendly tune  |  Warm grit  |  Lush stereo arena", VocalCategory::Main, 0, 1, {
-        { "macro_style", 76 }, { "macro_intensity", 76 }, { "macro_air", 74 }, { "macro_body", 66 }, { "macro_space", 78 }, { "macro_tune", 84 },
-        { "tune_speed", 0.84f }, { "tune_humanize", 0.34f }, { "comp_amount", 0.70f }, { "sat_drive", 0.48f }, { "sat_mode", 1.0f },
-        { "chorus_on", 1.0f }, { "chorus_mix", 0.18f }, { "delay_mix", 0.30f }, { "rev_mix", 0.42f }, { "rev_decay", 0.72f }, { "rev_shimmer", 0.26f }
-    });
-
-    addPreset("Brent Faiyaz", "Satin Smoke", "R&B", "Silky dark mid-range  |  Vintage tape warmth  |  Intimate room", VocalCategory::Main, 8, 0, {
-        { "macro_style", 54 }, { "macro_intensity", 56 }, { "macro_air", 62 }, { "macro_body", 78 }, { "macro_space", 52 }, { "macro_tune", 50 },
-        { "eq_body", 3.0f }, { "eq_presence", 1.2f }, { "comp_amount", 0.56f }, { "sat_drive", 0.48f }, { "sat_mode", 1.0f },
-        { "rev_mix", 0.30f }, { "rev_decay", 0.54f }
-    });
-
-    addPreset("Summer Walker", "Honey Mist", "R&B", "Warm breathy R&B  |  Soft optical leveling  |  Velvet tail", VocalCategory::Main, 5, 0, {
-        { "macro_style", 58 }, { "macro_intensity", 54 }, { "macro_air", 76 }, { "macro_body", 72 }, { "macro_space", 58 }, { "macro_tune", 52 },
-        { "eq_body", 2.4f }, { "eq_air", 4.2f }, { "comp_amount", 0.58f }, { "deess_amount", 0.66f }, { "sat_drive", 0.32f },
-        { "rev_mix", 0.34f }, { "rev_decay", 0.60f }, { "rev_shimmer", 0.18f }
-    });
-
-    addPreset("PARTYNEXTDOOR", "Onyx Afterhours", "R&B", "Moody Toronto tune  |  Filtered lush echoes  |  Midnight synth space", VocalCategory::Main, 6, 0, {
-        { "macro_style", 78 }, { "macro_intensity", 68 }, { "macro_air", 66 }, { "macro_body", 68 }, { "macro_space", 74 }, { "macro_tune", 88 },
-        { "tune_speed", 0.88f }, { "tune_humanize", 0.20f }, { "sat_drive", 0.42f }, { "sat_mode", 1.0f },
-        { "chorus_on", 1.0f }, { "chorus_mix", 0.20f }, { "delay_mix", 0.32f }, { "rev_mix", 0.40f }, { "rev_decay", 0.70f }
-    });
-
-    addPreset("Lil Uzi Vert", "Hypernova", "Trap", "Bright futuristic pitch  |  Crisp high-energy cut  |  Wide echo", VocalCategory::Main, 11, 0, {
-        { "macro_style", 84 }, { "macro_intensity", 84 }, { "macro_air", 88 }, { "macro_body", 46 }, { "macro_space", 60 }, { "macro_tune", 94 },
-        { "found_hpf", 110.0f }, { "tune_speed", 0.95f }, { "tune_humanize", 0.08f }, { "eq_presence", 3.4f }, { "eq_air", 5.6f },
-        { "comp_amount", 0.78f }, { "sat_drive", 0.54f }, { "sat_mode", 2.0f }, { "delay_mix", 0.30f }, { "rev_mix", 0.32f }
-    });
-
-    addPreset("Kendrick Lamar", "Obsidian Verse", "Hip-Hop", "Razor-dry lyrical punch  |  Surgical 1176 bite  |  Zero mud", VocalCategory::Main, 1, 0, {
-        { "macro_style", 48 }, { "macro_intensity", 86 }, { "macro_air", 70 }, { "macro_body", 72 }, { "macro_space", 18 }, { "macro_tune", 12 },
-        { "tune_on", 0.0f }, { "eq_mud", -3.4f }, { "eq_presence", 3.5f }, { "comp_amount", 0.84f }, { "comp_ratio", 6.5f },
-        { "sat_drive", 0.52f }, { "sat_mode", 0.0f }, { "delay_on", 0.0f }, { "rev_mix", 0.10f }, { "rev_decay", 0.24f }
-    });
-
-    addPreset("A$AP Rocky", "Clouded Chrome", "Hip-Hop", "Hazy pitched swagger  |  Tape saturation  |  Wide psychedelic delay", VocalCategory::Main, 7, 0, {
-        { "macro_style", 76 }, { "macro_intensity", 74 }, { "macro_air", 66 }, { "macro_body", 70 }, { "macro_space", 66 }, { "macro_tune", 56 },
-        { "sat_drive", 0.52f }, { "sat_mode", 1.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.18f },
-        { "delay_mix", 0.30f }, { "delay_fb", 0.44f }, { "rev_mix", 0.36f }, { "rev_decay", 0.64f }
-    });
-
-    addPreset("Tyler The Creator", "Analog Prism", "Hip-Hop", "Warm tape character  |  Vibrant vintage chorus  |  Crisp punch", VocalCategory::Main, 3, 1, {
-        { "macro_style", 72 }, { "macro_intensity", 72 }, { "macro_air", 68 }, { "macro_body", 72 }, { "macro_space", 42 }, { "macro_tune", 34 },
-        { "sat_drive", 0.58f }, { "sat_mode", 1.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.22f }, { "delay_mix", 0.14f }, { "rev_mix", 0.22f }
-    });
-
-    addPreset("Lana Del Rey", "Cinematic Veil", "Indie", "Vintage cathedral plate  |  Dreamy golden ribbon warmth", VocalCategory::Main, 8, 1, {
-        { "macro_style", 68 }, { "macro_intensity", 50 }, { "macro_air", 72 }, { "macro_body", 74 }, { "macro_space", 88 }, { "macro_tune", 30 },
-        { "tune_speed", 0.28f }, { "tune_humanize", 0.82f }, { "eq_body", 2.8f }, { "sat_drive", 0.42f }, { "sat_mode", 1.0f },
-        { "delay_mix", 0.24f }, { "rev_mix", 0.52f }, { "rev_decay", 0.84f }, { "rev_shimmer", 0.28f }
-    });
-
-    addPreset("Dua Lipa", "Disco Prism", "Pop", "Punchy club vocal  |  Sparkling top shelf  |  Tight stereo double", VocalCategory::Main, 11, 0, {
-        { "macro_style", 68 }, { "macro_intensity", 78 }, { "macro_air", 86 }, { "macro_body", 62 }, { "macro_space", 48 }, { "macro_tune", 60 },
-        { "eq_presence", 3.0f }, { "eq_air", 5.4f }, { "comp_amount", 0.76f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.18f },
-        { "delay_mix", 0.20f }, { "rev_mix", 0.26f }, { "rev_shimmer", 0.20f }
-    });
-
-    addPreset("Bruno Mars", "Golden Vintage", "Pop", "Classic 70s console tube  |  Bold dynamic punch  |  Slapback magic", VocalCategory::Main, 2, 0, {
-        { "macro_style", 66 }, { "macro_intensity", 78 }, { "macro_air", 78 }, { "macro_body", 70 }, { "macro_space", 44 }, { "macro_tune", 32 },
-        { "tune_speed", 0.30f }, { "tune_humanize", 0.80f }, { "sat_drive", 0.56f }, { "sat_mode", 0.0f },
-        { "delay_mix", 0.22f }, { "delay_div", 4.0f }, { "rev_mix", 0.26f }, { "rev_decay", 0.46f }
-    });
-
-    addPreset("Adele", "Grand Cathedral", "Pop", "Rich orchestral body  |  Uncompressed breath  |  Majestic concert hall", VocalCategory::Main, 0, 0, {
-        { "macro_style", 54 }, { "macro_intensity", 60 }, { "macro_air", 74 }, { "macro_body", 78 }, { "macro_space", 72 }, { "macro_tune", 24 },
-        { "tune_speed", 0.22f }, { "tune_humanize", 0.88f }, { "eq_body", 3.0f }, { "comp_amount", 0.52f }, { "sat_drive", 0.34f },
-        { "rev_mix", 0.42f }, { "rev_decay", 0.76f }, { "rev_shimmer", 0.18f }
-    });
-
-    addPreset("Bad Bunny", "Solar Fuego", "Latin/Trap", "Thick baritone presence  |  Tight modern tune  |  Rhythmic 1/8 delay", VocalCategory::Main, 4, 0, {
-        { "macro_style", 74 }, { "macro_intensity", 80 }, { "macro_air", 76 }, { "macro_body", 76 }, { "macro_space", 52 }, { "macro_tune", 84 },
-        { "tune_speed", 0.84f }, { "eq_body", 2.8f }, { "eq_presence", 2.8f }, { "comp_amount", 0.76f }, { "sat_drive", 0.48f },
-        { "delay_mix", 0.24f }, { "delay_div", 1.0f }, { "rev_mix", 0.28f }
-    });
-
-    addPreset("Justin Bieber", "Crystal Pop", "Pop", "Effortless silky pop sheen  |  Smooth pitch polish  |  Clean air", VocalCategory::Main, 7, 1, {
-        { "macro_style", 62 }, { "macro_intensity", 66 }, { "macro_air", 84 }, { "macro_body", 58 }, { "macro_space", 52 }, { "macro_tune", 68 },
-        { "eq_air", 5.0f }, { "comp_amount", 0.64f }, { "sat_drive", 0.30f }, { "delay_mix", 0.20f }, { "rev_mix", 0.28f }, { "rev_shimmer", 0.22f }
-    });
-
-    addPreset("Rihanna", "Diamond Gloss", "Pop/R&B", "Commanding forward vocal  |  Rich harmonics  |  Wide glossy halo", VocalCategory::Main, 11, 0, {
-        { "macro_style", 70 }, { "macro_intensity", 78 }, { "macro_air", 82 }, { "macro_body", 66 }, { "macro_space", 56 }, { "macro_tune", 62 },
-        { "eq_presence", 3.0f }, { "eq_air", 4.8f }, { "comp_amount", 0.74f }, { "sat_drive", 0.46f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.14f },
-        { "delay_mix", 0.24f }, { "rev_mix", 0.32f }
-    });
-
-    // Iconic Indian / Bollywood / Punjabi Vocal Chains
-    addPreset("Arijit Singh", "Soul Sanctum", "Bollywood", "Silky tube emotion  |  Velvet low-mids  |  Lush orchestral hall", VocalCategory::Main, 9, 0, {
-        { "macro_style", 62 }, { "macro_intensity", 58 }, { "macro_air", 78 }, { "macro_body", 74 }, { "macro_space", 74 }, { "macro_tune", 44 },
-        { "tune_speed", 0.42f }, { "tune_humanize", 0.72f }, { "eq_body", 2.4f }, { "eq_presence", 1.8f }, { "eq_air", 4.4f },
-        { "comp_amount", 0.56f }, { "sat_drive", 0.34f }, { "sat_warmth", 0.78f }, { "sat_mode", 0.0f },
-        { "delay_mix", 0.22f }, { "delay_duck", 0.78f }, { "rev_mix", 0.42f }, { "rev_decay", 0.74f }, { "rev_shimmer", 0.26f }
-    });
-
-    addPreset("AP Dhillon", "Midnight Synth", "Punjabi", "Retro synthwave gloss  |  Crisp melodic tune  |  Wide chorus echo", VocalCategory::Main, 6, 0, {
-        { "macro_style", 76 }, { "macro_intensity", 72 }, { "macro_air", 82 }, { "macro_body", 58 }, { "macro_space", 70 }, { "macro_tune", 82 },
-        { "tune_speed", 0.82f }, { "tune_humanize", 0.26f }, { "eq_air", 4.8f }, { "comp_amount", 0.68f },
-        { "chorus_on", 1.0f }, { "chorus_mix", 0.20f }, { "delay_mix", 0.30f }, { "rev_mix", 0.38f }, { "rev_decay", 0.66f }, { "rev_shimmer", 0.28f }
-    });
-
-    addPreset("Diljit Dosanjh", "Solar Anthem", "Punjabi", "Bold arena vocal punch  |  Golden tube shine  |  Crisp presence", VocalCategory::Main, 7, 1, {
-        { "macro_style", 70 }, { "macro_intensity", 82 }, { "macro_air", 80 }, { "macro_body", 72 }, { "macro_space", 52 }, { "macro_tune", 66 },
-        { "eq_body", 2.2f }, { "eq_presence", 3.0f }, { "eq_air", 4.6f }, { "comp_amount", 0.76f }, { "sat_drive", 0.46f },
-        { "delay_mix", 0.22f }, { "rev_mix", 0.30f }, { "rev_decay", 0.56f }
-    });
-
-    addPreset("King", "Royal Mirage", "Indian Pop", "Modern glossy R&B-pop vocal  |  Smooth air  |  Ducking throw delay", VocalCategory::Main, 2, 0, {
-        { "macro_style", 68 }, { "macro_intensity", 70 }, { "macro_air", 84 }, { "macro_body", 62 }, { "macro_space", 58 }, { "macro_tune", 74 },
-        { "eq_air", 5.0f }, { "comp_amount", 0.66f }, { "delay_mix", 0.26f }, { "delay_duck", 0.76f }, { "rev_mix", 0.32f }, { "rev_shimmer", 0.22f }
-    });
-
-    addPreset("Divine", "Gully Iron", "Hip-Hop", "Hard Mumbai rap punch  |  Aggressive FET bite  |  Zero wash", VocalCategory::Main, 4, 0, {
-        { "macro_style", 52 }, { "macro_intensity", 90 }, { "macro_air", 72 }, { "macro_body", 76 }, { "macro_space", 16 }, { "macro_tune", 10 },
-        { "tune_on", 0.0f }, { "eq_body", 2.4f }, { "eq_presence", 4.0f }, { "comp_amount", 0.88f }, { "comp_ratio", 7.0f },
-        { "sat_drive", 0.64f }, { "sat_mode", 0.0f }, { "delay_on", 0.0f }, { "rev_mix", 0.08f }
-    });
-
-    addPreset("Prateek Kuhad", "Amber Acoustic", "Indie", "Intimate organic ribbon tone  |  Delicate room air  |  Warm tape", VocalCategory::Main, 0, 1, {
-        { "macro_style", 46 }, { "macro_intensity", 44 }, { "macro_air", 72 }, { "macro_body", 70 }, { "macro_space", 48 }, { "macro_tune", 22 },
-        { "tune_speed", 0.20f }, { "tune_humanize", 0.88f }, { "sat_drive", 0.32f }, { "sat_mode", 1.0f },
-        { "delay_mix", 0.12f }, { "rev_mix", 0.28f }, { "rev_decay", 0.52f }
-    });
-
-    addPreset("Tame Impala", "Astral Phaser", "Psych", "Dreamy psychedelic tape  |  Lush chorus swirl  |  Infinite echo halo", VocalCategory::Main, 2, 2, {
-        { "macro_style", 90 }, { "macro_intensity", 64 }, { "macro_air", 74 }, { "macro_body", 56 }, { "macro_space", 90 }, { "macro_tune", 42 },
-        { "sat_drive", 0.54f }, { "sat_mode", 1.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.42f }, { "chorus_depth", 0.72f },
-        { "delay_mix", 0.42f }, { "delay_fb", 0.58f }, { "rev_mix", 0.50f }, { "rev_decay", 0.82f }, { "rev_shimmer", 0.34f }
-    });
-
-    addPreset("Coldplay", "Skyline Shimmer", "Alt Rock", "Anthemic wide stadium reverb  |  Silky shimmer halo  |  Warm chest", VocalCategory::Main, 5, 1, {
-        { "macro_style", 66 }, { "macro_intensity", 64 }, { "macro_air", 80 }, { "macro_body", 68 }, { "macro_space", 82 }, { "macro_tune", 36 },
-        { "rev_mix", 0.48f }, { "rev_decay", 0.80f }, { "rev_shimmer", 0.42f }, { "delay_mix", 0.28f }
-    });
-
-    addPreset("Ed Sheeran", "Acoustic Hearth", "Pop", "Natural forward clarity  |  Subtle warmth  |  Tight room glue", VocalCategory::Main, 4, 1, {
-        { "macro_style", 48 }, { "macro_intensity", 60 }, { "macro_air", 74 }, { "macro_body", 68 }, { "macro_space", 36 }, { "macro_tune", 28 },
-        { "tune_speed", 0.26f }, { "tune_humanize", 0.84f }, { "comp_amount", 0.60f }, { "sat_drive", 0.30f }, { "rev_mix", 0.22f }, { "rev_decay", 0.40f }
-    });
-
-    addPreset("Eminem", "Razor Double", "Hip-Hop", "Hyper-articulate rap cut  |  Fast FET slam  |  Classic subtle micro-double", VocalCategory::Main, 9, 0, {
-        { "macro_style", 64 }, { "macro_intensity", 92 }, { "macro_air", 78 }, { "macro_body", 64 }, { "macro_space", 22 }, { "macro_tune", 0 },
-        { "tune_on", 0.0f }, { "eq_presence", 4.4f }, { "comp_amount", 0.88f }, { "comp_ratio", 8.0f }, { "sat_drive", 0.58f },
-        { "dbl_on", 1.0f }, { "dbl_mix", 0.20f }, { "dbl_detune", 0.22f }, { "rev_mix", 0.12f }
-    });
+    for (const auto& r : kArtistRecipes)
+        addPreset(r.artist, r.scroll, r.genre, r.tagline, VocalCategory::Main, r.keyRoot, r.scale, recipeToParams(r));
 
     // =========================================================================
-    // B. 15 DEDICATED AD-LIB PRESETS (Radio, Throw, Auto-Pan, Shimmer, Hype)
+    // B. 25 DEDICATED AD-LIB PRESETS (Radio, Throw, Auto-Pan, Shimmer, Hype)
     // =========================================================================
-    addPreset("Travis Ad-Lib", "Astral Throw", "Ad-Lib", "Wide ping-pong 1/8D throw  |  Hard autotune  |  Shimmer orbit", VocalCategory::Adlib, 1, 0, {
+    addPreset("Travis Ad-Lib", "Astral Throw", "Ad-Lib", "Wide ping-pong 1/8D throw | Hard autotune | Shimmer orbit", VocalCategory::Adlib, 1, 0, {
         { "macro_style", 90 }, { "macro_intensity", 82 }, { "macro_air", 76 }, { "macro_body", 34 }, { "macro_space", 88 }, { "macro_tune", 98 },
         { "found_hpf", 180.0f }, { "tune_speed", 0.99f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.42f }, { "adlib_pan_depth", 0.55f }, { "adlib_pan_rate", 0.65f },
         { "delay_mix", 0.54f }, { "delay_fb", 0.62f }, { "delay_div", 2.0f }, { "rev_mix", 0.56f }, { "rev_decay", 0.82f }, { "rev_shimmer", 0.48f }, { "stereo_width", 1.45f }
     });
 
-    addPreset("Radio Megaphone", "Vintage Vox", "Ad-Lib", "Classic telephone bandpass  |  Tube megaphone crunch  |  Slap echo", VocalCategory::Adlib, 0, 0, {
+    addPreset("Radio Megaphone", "Vintage Vox", "Ad-Lib", "Classic telephone bandpass | Tube megaphone crunch | Slap echo", VocalCategory::Adlib, 0, 0, {
         { "macro_style", 88 }, { "macro_intensity", 84 }, { "macro_air", 32 }, { "macro_body", 20 }, { "macro_space", 54 }, { "macro_tune", 70 },
         { "found_hpf", 240.0f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.92f }, { "adlib_pan_depth", 0.25f },
         { "sat_drive", 0.74f }, { "sat_mode", 0.0f }, { "delay_mix", 0.36f }, { "delay_div", 1.0f }, { "rev_mix", 0.30f }
     });
 
-    addPreset("Telephone Throw", "Hotline Echo", "Ad-Lib", "Crisp lo-fi phone filter  |  Long quarter-note ping-pong tails", VocalCategory::Adlib, 6, 0, {
+    addPreset("Telephone Throw", "Hotline Echo", "Ad-Lib", "Crisp lo-fi phone filter | Long quarter-note ping-pong tails", VocalCategory::Adlib, 6, 0, {
         { "macro_style", 84 }, { "macro_intensity", 74 }, { "macro_air", 28 }, { "macro_body", 18 }, { "macro_space", 76 }, { "macro_tune", 80 },
         { "adlib_on", 1.0f }, { "adlib_radio", 0.88f }, { "delay_mix", 0.52f }, { "delay_fb", 0.58f }, { "delay_div", 0.0f }, { "rev_mix", 0.40f }
     });
 
-    addPreset("Carti Vamp Ad-Lib", "Crimson Echo", "Ad-Lib", "Hyper-driven screech presence  |  Fast pan  |  Huge dark cave", VocalCategory::Adlib, 4, 3, {
+    addPreset("Carti Vamp Ad-Lib", "Crimson Echo", "Ad-Lib", "Hyper-driven screech presence | Fast pan | Huge dark cave", VocalCategory::Adlib, 4, 3, {
         { "macro_style", 95 }, { "macro_intensity", 96 }, { "macro_air", 84 }, { "macro_body", 28 }, { "macro_space", 82 }, { "macro_tune", 98 },
         { "found_hpf", 210.0f }, { "tune_speed", 0.99f }, { "tune_formant", 0.30f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.35f }, { "adlib_pan_depth", 0.75f }, { "adlib_pan_rate", 1.2f },
         { "sat_drive", 0.86f }, { "sat_mode", 2.0f }, { "delay_mix", 0.48f }, { "delay_fb", 0.55f }, { "rev_mix", 0.48f }, { "rev_decay", 0.78f }
     });
 
-    addPreset("Lunar Orbit", "Swirling Halo", "Ad-Lib", "Hypnotic stereo auto-pan  |  Ethereal octave shimmer  |  Floating mist", VocalCategory::Adlib, 9, 0, {
+    addPreset("Lunar Orbit", "Swirling Halo", "Ad-Lib", "Hypnotic stereo auto-pan | Ethereal octave shimmer | Mist", VocalCategory::Adlib, 9, 0, {
         { "macro_style", 92 }, { "macro_intensity", 64 }, { "macro_air", 88 }, { "macro_body", 32 }, { "macro_space", 92 }, { "macro_tune", 78 },
         { "adlib_on", 1.0f }, { "adlib_radio", 0.25f }, { "adlib_pan_depth", 0.88f }, { "adlib_pan_rate", 0.45f },
         { "harm_on", 1.0f }, { "harm_mix", 0.32f }, { "harm_mode", 1.0f }, { "rev_mix", 0.62f }, { "rev_decay", 0.88f }, { "rev_shimmer", 0.65f }, { "stereo_width", 1.6f }
     });
 
-    addPreset("Whisper Ghost", "Shadow Breath", "Ad-Lib", "Ultra-airy whispered ad-lib  |  Wide chorus  |  Soft cathedral", VocalCategory::Adlib, 7, 0, {
+    addPreset("Whisper Ghost", "Shadow Breath", "Ad-Lib", "Ultra-airy whispered ad-lib | Wide chorus | Soft cathedral", VocalCategory::Adlib, 7, 0, {
         { "macro_style", 76 }, { "macro_intensity", 52 }, { "macro_air", 96 }, { "macro_body", 24 }, { "macro_space", 84 }, { "macro_tune", 48 },
         { "found_hpf", 220.0f }, { "eq_air", 8.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.48f }, { "rev_mix", 0.58f }, { "rev_decay", 0.84f }, { "rev_shimmer", 0.52f }
     });
 
-    addPreset("Hype Wide Shout", "Arena Callout", "Ad-Lib", "Big stereo hype double  |  Punchy limiter  |  Stadium slapback", VocalCategory::Adlib, 2, 0, {
+    addPreset("Hype Wide Shout", "Arena Callout", "Ad-Lib", "Big stereo hype double | Punchy limiter | Stadium slapback", VocalCategory::Adlib, 2, 0, {
         { "macro_style", 78 }, { "macro_intensity", 90 }, { "macro_air", 78 }, { "macro_body", 52 }, { "macro_space", 68 }, { "macro_tune", 40 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.68f }, { "dbl_width", 1.0f }, { "comp_amount", 0.85f }, { "delay_mix", 0.34f }, { "delay_div", 4.0f }, { "rev_mix", 0.42f }
     });
 
-    addPreset("Submerged Cave", "Abyssal Ad-Lib", "Ad-Lib", "Dark underwater tone  |  Deep sub octave  |  Massive cavern tail", VocalCategory::Adlib, 3, 0, {
+    addPreset("Submerged Cave", "Abyssal Ad-Lib", "Ad-Lib", "Dark underwater tone | Deep sub octave | Massive cavern tail", VocalCategory::Adlib, 3, 0, {
         { "macro_style", 88 }, { "macro_intensity", 66 }, { "macro_air", 18 }, { "macro_body", 82 }, { "macro_space", 92 }, { "macro_tune", 84 },
         { "adlib_on", 1.0f }, { "adlib_radio", 0.58f }, { "harm_on", 1.0f }, { "harm_mix", 0.44f }, { "harm_mode", 0.0f },
         { "eq_air", -4.5f }, { "rev_mix", 0.66f }, { "rev_decay", 0.90f }, { "rev_shimmer", 0.12f }
     });
 
-    addPreset("Ping-Pong Spark", "1/8 Bounce", "Ad-Lib", "Tight stereo L-R bounce  |  Clean tucked lead-safe EQ", VocalCategory::Adlib, 5, 0, {
+    addPreset("Ping-Pong Spark", "1/8 Bounce", "Ad-Lib", "Tight stereo L-R bounce | Clean tucked lead-safe EQ", VocalCategory::Adlib, 5, 0, {
         { "macro_style", 74 }, { "macro_intensity", 72 }, { "macro_air", 82 }, { "macro_body", 36 }, { "macro_space", 78 }, { "macro_tune", 76 },
         { "found_hpf", 170.0f }, { "delay_mix", 0.56f }, { "delay_fb", 0.54f }, { "delay_div", 1.0f }, { "delay_pingpong", 1.0f }, { "rev_mix", 0.34f }
     });
 
-    addPreset("Neon Dimension", "80s Chorus Ad-Lib", "Ad-Lib", "Lush 4-voice Dimension chorus  |  Bright pop echo", VocalCategory::Adlib, 10, 1, {
+    addPreset("Neon Dimension", "80s Chorus Ad-Lib", "Ad-Lib", "Lush 4-voice Dimension chorus | Bright pop echo", VocalCategory::Adlib, 10, 1, {
         { "macro_style", 82 }, { "macro_intensity", 66 }, { "macro_air", 86 }, { "macro_body", 44 }, { "macro_space", 74 }, { "macro_tune", 72 },
         { "chorus_on", 1.0f }, { "chorus_mix", 0.65f }, { "chorus_depth", 0.78f }, { "delay_mix", 0.36f }, { "rev_mix", 0.42f }, { "rev_shimmer", 0.30f }
     });
 
-    addPreset("Siren Backing", "Celestial Choir", "Ad-Lib", "High-octave + fifth angelic shimmer  |  Dreamy floating mist", VocalCategory::Adlib, 9, 2, {
+    addPreset("Siren Backing", "Celestial Choir", "Ad-Lib", "High-octave + fifth angelic shimmer | Dreamy floating mist", VocalCategory::Adlib, 9, 2, {
         { "macro_style", 94 }, { "macro_intensity", 60 }, { "macro_air", 92 }, { "macro_body", 38 }, { "macro_space", 94 }, { "macro_tune", 82 },
         { "harm_on", 1.0f }, { "harm_mix", 0.55f }, { "harm_mode", 2.0f }, { "rev_mix", 0.68f }, { "rev_decay", 0.90f }, { "rev_shimmer", 0.72f }
     });
 
-    addPreset("Street Slapback", "Raw Corner", "Ad-Lib", "Gritty hip-hop slapback ad-lib  |  Fast punch  |  Wide edges", VocalCategory::Adlib, 0, 0, {
+    addPreset("Street Slapback", "Raw Corner", "Ad-Lib", "Gritty hip-hop slapback ad-lib | Fast punch | Wide edges", VocalCategory::Adlib, 0, 0, {
         { "macro_style", 68 }, { "macro_intensity", 86 }, { "macro_air", 66 }, { "macro_body", 58 }, { "macro_space", 44 }, { "macro_tune", 20 },
         { "adlib_on", 1.0f }, { "adlib_radio", 0.38f }, { "sat_drive", 0.62f }, { "delay_mix", 0.40f }, { "delay_div", 4.0f }, { "rev_mix", 0.22f }
     });
 
-    addPreset("Bollywood Ethereal", "Aalap Mist", "Ad-Lib", "Floating classical backing  |  Velvet shimmer  |  Wide panning", VocalCategory::Adlib, 9, 0, {
+    addPreset("Bollywood Ethereal", "Aalap Mist", "Ad-Lib", "Floating classical backing | Velvet shimmer | Wide panning", VocalCategory::Adlib, 9, 0, {
         { "macro_style", 82 }, { "macro_intensity", 54 }, { "macro_air", 86 }, { "macro_body", 52 }, { "macro_space", 90 }, { "macro_tune", 50 },
         { "adlib_on", 1.0f }, { "adlib_pan_depth", 0.48f }, { "adlib_pan_rate", 0.30f },
         { "delay_mix", 0.40f }, { "delay_fb", 0.52f }, { "rev_mix", 0.64f }, { "rev_decay", 0.88f }, { "rev_shimmer", 0.56f }
     });
 
-    addPreset("Midnight Radio", "Lo-Fi Static", "Ad-Lib", "Warm tape filtered ad-lib  |  Subtle swirl  |  Nostalgic bloom", VocalCategory::Adlib, 8, 0, {
+    addPreset("Midnight Radio", "Lo-Fi Static", "Ad-Lib", "Warm tape filtered ad-lib | Subtle swirl | Nostalgic bloom", VocalCategory::Adlib, 8, 0, {
         { "macro_style", 80 }, { "macro_intensity", 64 }, { "macro_air", 34 }, { "macro_body", 48 }, { "macro_space", 68 }, { "macro_tune", 68 },
         { "adlib_on", 1.0f }, { "adlib_radio", 0.74f }, { "sat_drive", 0.58f }, { "sat_mode", 1.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.32f }, { "rev_mix", 0.44f }
     });
 
-    addPreset("1/16 Stutter Throw", "Kinetic Echo", "Ad-Lib", "Fast 1/16 rhythmic trap bounce  |  Crisp filtered presence", VocalCategory::Adlib, 1, 0, {
+    addPreset("1/16 Stutter Throw", "Kinetic Echo", "Ad-Lib", "Fast 1/16 rhythmic trap bounce | Crisp filtered presence", VocalCategory::Adlib, 1, 0, {
         { "macro_style", 86 }, { "macro_intensity", 80 }, { "macro_air", 80 }, { "macro_body", 38 }, { "macro_space", 72 }, { "macro_tune", 92 },
         { "delay_mix", 0.52f }, { "delay_fb", 0.60f }, { "delay_div", 3.0f }, { "delay_pingpong", 1.0f }, { "rev_mix", 0.34f }
     });
 
+    addPreset("Future Ad-Lib", "Pluto Bounce", "Ad-Lib", "Dark tuned trap ad-lib | Dotted-eighth ping-pong | Grit", VocalCategory::Adlib, 2, 0, {
+        { "macro_style", 84 }, { "macro_intensity", 84 }, { "macro_air", 66 }, { "macro_body", 52 }, { "macro_space", 78 }, { "macro_tune", 96 },
+        { "adlib_on", 1.0f }, { "adlib_radio", 0.46f }, { "delay_mix", 0.50f }, { "delay_fb", 0.56f }, { "delay_div", 2.0f }, { "rev_mix", 0.46f }
+    });
+
+    addPreset("Yeat Bell Ad-Lib", "Alien Orbit", "Ad-Lib", "Sweeping stereo pan | Hard formant lock | Arcane bite", VocalCategory::Adlib, 0, 0, {
+        { "macro_style", 94 }, { "macro_intensity", 92 }, { "macro_air", 80 }, { "macro_body", 38 }, { "macro_space", 80 }, { "macro_tune", 98 },
+        { "tune_formant", -0.22f }, { "adlib_on", 1.0f }, { "adlib_pan_depth", 0.80f }, { "adlib_pan_rate", 0.95f }, { "delay_mix", 0.48f }, { "rev_mix", 0.44f }
+    });
+
+    addPreset("Weeknd Falsetto Echo", "Afterhours Mist", "Ad-Lib", "Silky cathedral falsetto throw | Lush chorus | Shimmer", VocalCategory::Adlib, 6, 0, {
+        { "macro_style", 86 }, { "macro_intensity", 60 }, { "macro_air", 90 }, { "macro_body", 38 }, { "macro_space", 92 }, { "macro_tune", 72 },
+        { "chorus_on", 1.0f }, { "chorus_mix", 0.40f }, { "delay_mix", 0.44f }, { "rev_mix", 0.66f }, { "rev_decay", 0.88f }, { "rev_shimmer", 0.58f }
+    });
+
+    addPreset("SZA Backing Whisper", "Velvet Side", "Ad-Lib", "Warm neo-soul backing pocket | Soft tape | Intimate hall", VocalCategory::Adlib, 3, 0, {
+        { "macro_style", 72 }, { "macro_intensity", 52 }, { "macro_air", 74 }, { "macro_body", 64 }, { "macro_space", 78 }, { "macro_tune", 56 },
+        { "adlib_on", 1.0f }, { "adlib_pan_depth", 0.42f }, { "sat_mode", 1.0f }, { "rev_mix", 0.54f }, { "rev_decay", 0.76f }
+    });
+
+    addPreset("Drill Hype Ad-Lib", "UK Shadow", "Ad-Lib", "Telephone-filtered UK drill shout | Tight 1/8 bounce", VocalCategory::Adlib, 1, 0, {
+        { "macro_style", 80 }, { "macro_intensity", 90 }, { "macro_air", 48 }, { "macro_body", 34 }, { "macro_space", 56 }, { "macro_tune", 24 },
+        { "adlib_on", 1.0f }, { "adlib_radio", 0.72f }, { "comp_amount", 0.86f }, { "delay_mix", 0.42f }, { "delay_div", 1.0f }, { "rev_mix", 0.28f }
+    });
+
+    addPreset("Afro Bounce Ad-Lib", "Tropical Ping", "Ad-Lib", "Bouncy rhythmic stereo ping-pong | Clean breezy top", VocalCategory::Adlib, 5, 0, {
+        { "macro_style", 76 }, { "macro_intensity", 68 }, { "macro_air", 84 }, { "macro_body", 44 }, { "macro_space", 74 }, { "macro_tune", 76 },
+        { "delay_mix", 0.52f }, { "delay_fb", 0.48f }, { "delay_div", 2.0f }, { "delay_pingpong", 1.0f }, { "rev_mix", 0.36f }
+    });
+
+    addPreset("Pop Angel Throw", "Crystal Tail", "Ad-Lib", "Bright Ari/Sabrina style airy throw | Shimmering decay", VocalCategory::Adlib, 4, 1, {
+        { "macro_style", 84 }, { "macro_intensity", 62 }, { "macro_air", 94 }, { "macro_body", 34 }, { "macro_space", 88 }, { "macro_tune", 68 },
+        { "found_hpf", 190.0f }, { "eq_air", 7.2f }, { "delay_mix", 0.46f }, { "rev_mix", 0.58f }, { "rev_shimmer", 0.60f }
+    });
+
+    addPreset("Punjabi Hype Shout", "Bhangra Arena", "Ad-Lib", "Wide crowd-ready shout | Punchy slapback | Golden grit", VocalCategory::Adlib, 7, 1, {
+        { "macro_style", 76 }, { "macro_intensity", 90 }, { "macro_air", 78 }, { "macro_body", 58 }, { "macro_space", 66 }, { "macro_tune", 50 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.58f }, { "delay_mix", 0.38f }, { "delay_div", 4.0f }, { "rev_mix", 0.40f }
+    });
+
+    addPreset("Hyperpop Glitch Echo", "Laser Pan", "Ad-Lib", "Fast sweeping stereo pan | Bright formant | 1/16 throw", VocalCategory::Adlib, 11, 0, {
+        { "macro_style", 96 }, { "macro_intensity", 88 }, { "macro_air", 92 }, { "macro_body", 26 }, { "macro_space", 82 }, { "macro_tune", 98 },
+        { "tune_formant", 0.35f }, { "adlib_on", 1.0f }, { "adlib_pan_depth", 0.90f }, { "adlib_pan_rate", 1.8f }, { "delay_mix", 0.54f }, { "delay_div", 3.0f }
+    });
+
+    addPreset("Walkie Talkie Vox", "Static Command", "Ad-Lib", "Tight band-limited intercom FX | Heavy saturation | Dry", VocalCategory::Adlib, 0, 0, {
+        { "macro_style", 90 }, { "macro_intensity", 88 }, { "macro_air", 15 }, { "macro_body", 15 }, { "macro_space", 26 }, { "macro_tune", 30 },
+        { "adlib_on", 1.0f }, { "adlib_radio", 0.98f }, { "sat_drive", 0.84f }, { "delay_mix", 0.16f }, { "rev_mix", 0.14f }
+    });
+
     // =========================================================================
-    // C. 12 DEDICATED VOCAL DOUBLE & HARMONY STACK PRESETS
+    // C. 20 DEDICATED VOCAL DOUBLE & HARMONY STACK PRESETS
     // =========================================================================
-    addPreset("Pop Wide Double", "Stereo Silk", "Double", "Ultra-wide L/R chorus stack  |  Clean center pocket for lead", VocalCategory::Double, 2, 1, {
+    addPreset("Pop Wide Double", "Stereo Silk", "Double", "Ultra-wide L/R chorus stack | Clean center pocket for lead", VocalCategory::Double, 2, 1, {
         { "macro_style", 72 }, { "macro_intensity", 68 }, { "macro_air", 86 }, { "macro_body", 48 }, { "macro_space", 54 }, { "macro_tune", 76 },
         { "found_hpf", 130.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.88f }, { "dbl_detune", 0.42f }, { "dbl_width", 1.0f },
         { "comp_amount", 0.74f }, { "rev_mix", 0.32f }, { "stereo_width", 1.55f }
     });
 
-    addPreset("Tight Studio Stack", "Micro Unison", "Double", "Precision subtle detune  |  Zero phase wash  |  Thick hook glue", VocalCategory::Double, 6, 0, {
+    addPreset("Tight Studio Stack", "Micro Unison", "Double", "Precision subtle detune | Zero phase wash | Thick hook glue", VocalCategory::Double, 6, 0, {
         { "macro_style", 58 }, { "macro_intensity", 72 }, { "macro_air", 78 }, { "macro_body", 60 }, { "macro_space", 34 }, { "macro_tune", 72 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.72f }, { "dbl_detune", 0.24f }, { "dbl_width", 0.85f }, { "comp_amount", 0.72f }, { "rev_mix", 0.20f }
     });
 
-    addPreset("R&B Velvet Double", "Warm Satin Stack", "Double", "Lush warm R&B backing layers  |  Tube sheen  |  Soft chorus", VocalCategory::Double, 3, 0, {
+    addPreset("R&B Velvet Double", "Warm Satin Stack", "Double", "Lush warm R&B backing layers | Tube sheen | Soft chorus", VocalCategory::Double, 3, 0, {
         { "macro_style", 68 }, { "macro_intensity", 58 }, { "macro_air", 70 }, { "macro_body", 72 }, { "macro_space", 62 }, { "macro_tune", 62 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.84f }, { "dbl_detune", 0.38f }, { "dbl_width", 0.95f },
         { "sat_drive", 0.44f }, { "sat_mode", 0.0f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.24f }, { "rev_mix", 0.38f }
     });
 
-    addPreset("Sub-Octave Double", "Obsidian Chest", "Double", "Deep -12st sub octave + wide stereo double  |  Massive hook weight", VocalCategory::Double, 1, 0, {
+    addPreset("Sub-Octave Double", "Obsidian Chest", "Double", "Deep -12st sub octave + wide stereo double | Hook weight", VocalCategory::Double, 1, 0, {
         { "macro_style", 84 }, { "macro_intensity", 78 }, { "macro_air", 62 }, { "macro_body", 84 }, { "macro_space", 50 }, { "macro_tune", 86 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.76f }, { "dbl_width", 0.92f },
         { "harm_on", 1.0f }, { "harm_mix", 0.56f }, { "harm_mode", 0.0f }, { "rev_mix", 0.30f }
     });
 
-    addPreset("Angelic High Octave", "Celestial Layer", "Double", "+12st silky upper octave shimmer  |  Wide dreamy stereo halo", VocalCategory::Double, 4, 1, {
+    addPreset("Angelic High Octave", "Celestial Layer", "Double", "+12st silky upper octave shimmer | Wide dreamy halo", VocalCategory::Double, 4, 1, {
         { "macro_style", 86 }, { "macro_intensity", 62 }, { "macro_air", 94 }, { "macro_body", 38 }, { "macro_space", 78 }, { "macro_tune", 74 },
         { "found_hpf", 150.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.78f }, { "dbl_width", 1.0f },
         { "harm_on", 1.0f }, { "harm_mix", 0.58f }, { "harm_mode", 1.0f }, { "rev_mix", 0.48f }, { "rev_shimmer", 0.46f }
@@ -524,13 +541,13 @@ void PresetManager::buildFactoryGrimoire()
         { "chorus_on", 1.0f }, { "chorus_mix", 0.38f }, { "rev_mix", 0.54f }, { "rev_decay", 0.80f }, { "rev_shimmer", 0.38f }, { "stereo_width", 1.65f }
     });
 
-    addPreset("Trap Hook Double", "Wide Auto-Stack", "Double", "Hard-tuned wide stereo hook layer  |  Crispy top  |  Ping-pong bed", VocalCategory::Double, 10, 0, {
+    addPreset("Trap Hook Double", "Wide Auto-Stack", "Double", "Hard-tuned wide stereo hook layer | Crispy top | Bounce", VocalCategory::Double, 10, 0, {
         { "macro_style", 84 }, { "macro_intensity", 84 }, { "macro_air", 84 }, { "macro_body", 50 }, { "macro_space", 66 }, { "macro_tune", 96 },
         { "tune_speed", 0.97f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.88f }, { "dbl_detune", 0.46f }, { "dbl_width", 1.0f },
         { "delay_mix", 0.30f }, { "rev_mix", 0.36f }
     });
 
-    addPreset("Indie Tape Double", "Analog Chorus Bed", "Double", "Lo-fi warm tape unison  |  Organic pitch drift  |  Cozy width", VocalCategory::Double, 0, 1, {
+    addPreset("Indie Tape Double", "Analog Chorus Bed", "Double", "Lo-fi warm tape unison | Organic pitch drift | Cozy width", VocalCategory::Double, 0, 1, {
         { "macro_style", 70 }, { "macro_intensity", 58 }, { "macro_air", 64 }, { "macro_body", 68 }, { "macro_space", 56 }, { "macro_tune", 34 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.80f }, { "dbl_detune", 0.52f }, { "sat_drive", 0.54f }, { "sat_mode", 1.0f },
         { "chorus_on", 1.0f }, { "chorus_mix", 0.32f }, { "rev_mix", 0.34f }
@@ -542,22 +559,62 @@ void PresetManager::buildFactoryGrimoire()
         { "rev_mix", 0.44f }, { "rev_decay", 0.72f }, { "rev_shimmer", 0.34f }
     });
 
-    addPreset("Whisper L/R Backing", "Airy Side Pocket", "Double", "High-passed silky whisper sides  |  Zero clash with center vocal", VocalCategory::Double, 7, 0, {
+    addPreset("Whisper L/R Backing", "Airy Side Pocket", "Double", "High-passed silky whisper sides | Zero clash with center", VocalCategory::Double, 7, 0, {
         { "macro_style", 74 }, { "macro_intensity", 54 }, { "macro_air", 96 }, { "macro_body", 20 }, { "macro_space", 60 }, { "macro_tune", 58 },
         { "found_hpf", 220.0f }, { "eq_air", 7.6f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.94f }, { "dbl_detune", 0.44f }, { "dbl_width", 1.0f },
         { "deess_amount", 0.78f }, { "rev_mix", 0.36f }, { "stereo_width", 1.6f }
     });
 
-    addPreset("Octave Anthem Wall", "Full Dual-Octave", "Double", "Huge chorus wall combining sub-octave + high-octave + wide double", VocalCategory::Double, 7, 1, {
+    addPreset("Octave Anthem Wall", "Full Dual-Octave", "Double", "Huge chorus wall combining sub + high octave + wide double", VocalCategory::Double, 7, 1, {
         { "macro_style", 90 }, { "macro_intensity", 84 }, { "macro_air", 86 }, { "macro_body", 74 }, { "macro_space", 70 }, { "macro_tune", 82 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.86f }, { "harm_on", 1.0f }, { "harm_mix", 0.62f }, { "harm_mode", 3.0f },
         { "sat_drive", 0.50f }, { "sat_mode", 2.0f }, { "rev_mix", 0.42f }, { "rev_shimmer", 0.32f }
     });
 
-    addPreset("Dreamy Chorus Double", "Nebula Unison", "Double", "Silky BBD Dimension chorus + wide micro-detune + soft delay", VocalCategory::Double, 6, 0, {
+    addPreset("Dreamy Chorus Double", "Nebula Unison", "Double", "Silky BBD Dimension chorus + wide micro-detune + delay", VocalCategory::Double, 6, 0, {
         { "macro_style", 82 }, { "macro_intensity", 62 }, { "macro_air", 84 }, { "macro_body", 56 }, { "macro_space", 76 }, { "macro_tune", 68 },
         { "dbl_on", 1.0f }, { "dbl_mix", 0.78f }, { "dbl_detune", 0.48f },
         { "chorus_on", 1.0f }, { "chorus_mix", 0.52f }, { "chorus_depth", 0.68f }, { "delay_mix", 0.28f }, { "rev_mix", 0.46f }
+    });
+
+    addPreset("K-Pop Crisp Stack", "Diamond Unison", "Double", "Ultra-tight high-sheen K-Pop chorus double | Bright air", VocalCategory::Double, 7, 1, {
+        { "macro_style", 76 }, { "macro_intensity", 72 }, { "macro_air", 92 }, { "macro_body", 46 }, { "macro_space", 50 }, { "macro_tune", 80 },
+        { "found_hpf", 145.0f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.86f }, { "dbl_detune", 0.32f }, { "dbl_width", 1.0f }, { "rev_mix", 0.28f }
+    });
+
+    addPreset("Punjabi Chorus Wall", "Arena Dhol Stack", "Double", "Massive wide Punjabi hook double | Golden tube punch", VocalCategory::Double, 7, 1, {
+        { "macro_style", 78 }, { "macro_intensity", 84 }, { "macro_air", 80 }, { "macro_body", 70 }, { "macro_space", 56 }, { "macro_tune", 68 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.84f }, { "dbl_detune", 0.44f }, { "sat_drive", 0.52f }, { "rev_mix", 0.36f }, { "stereo_width", 1.55f }
+    });
+
+    addPreset("Rock Gang Vocal", "Stadium Crowd", "Double", "Gritty wide rock gang chorus | Heavy detune | Tube crunch", VocalCategory::Double, 4, 0, {
+        { "macro_style", 82 }, { "macro_intensity", 90 }, { "macro_air", 74 }, { "macro_body", 68 }, { "macro_space", 54 }, { "macro_tune", 20 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.92f }, { "dbl_detune", 0.72f }, { "dbl_width", 1.0f }, { "sat_drive", 0.72f }, { "rev_mix", 0.34f }
+    });
+
+    addPreset("Dark Baritone Stack", "Midnight Sub", "Double", "Warm low-formant stereo double + subtle sub octave", VocalCategory::Double, 10, 0, {
+        { "macro_style", 76 }, { "macro_intensity", 70 }, { "macro_air", 54 }, { "macro_body", 84 }, { "macro_space", 56 }, { "macro_tune", 72 },
+        { "tune_formant", -0.24f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.82f }, { "harm_on", 1.0f }, { "harm_mix", 0.38f }, { "harm_mode", 0.0f }
+    });
+
+    addPreset("Hyperpop Formant Dbl", "Glass Twin", "Double", "Bright shifted formant stereo double | Hard tune | Gloss", VocalCategory::Double, 6, 0, {
+        { "macro_style", 92 }, { "macro_intensity", 84 }, { "macro_air", 94 }, { "macro_body", 38 }, { "macro_space", 60 }, { "macro_tune", 97 },
+        { "tune_formant", 0.28f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.90f }, { "dbl_detune", 0.54f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.30f }
+    });
+
+    addPreset("Lo-Fi Vinyl Double", "Dusty Unison", "Double", "Warm filtered tape double | Soft stereo flutter | Cozy", VocalCategory::Double, 5, 1, {
+        { "macro_style", 74 }, { "macro_intensity", 56 }, { "macro_air", 42 }, { "macro_body", 68 }, { "macro_space", 54 }, { "macro_tune", 44 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.82f }, { "dbl_detune", 0.56f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.42f }, { "sat_mode", 1.0f }
+    });
+
+    addPreset("Bollywood Choir Bed", "Harmonic Silk", "Double", "Wide orchestral backing vocal stack | Silky shimmer hall", VocalCategory::Double, 9, 0, {
+        { "macro_style", 84 }, { "macro_intensity", 58 }, { "macro_air", 86 }, { "macro_body", 62 }, { "macro_space", 82 }, { "macro_tune", 50 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.84f }, { "harm_on", 1.0f }, { "harm_mix", 0.36f }, { "harm_mode", 1.0f }, { "rev_mix", 0.54f }, { "rev_shimmer", 0.44f }
+    });
+
+    addPreset("Rap Hook Thickener", "Punchy Double", "Double", "Clean tight rap hook reinforcement | Zero wash | Big width", VocalCategory::Double, 1, 0, {
+        { "macro_style", 64 }, { "macro_intensity", 86 }, { "macro_air", 76 }, { "macro_body", 64 }, { "macro_space", 26 }, { "macro_tune", 42 },
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.74f }, { "dbl_detune", 0.28f }, { "comp_amount", 0.82f }, { "rev_mix", 0.16f }
     });
 }
 
@@ -580,22 +637,53 @@ int PresetManager::findBestMatchByArtist(const juce::String& query) const
     const juce::String q = query.trim().toLowerCase();
     if (q.isEmpty()) return -1;
 
-    // 1. Exact artist match
-    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
-        if (presets[static_cast<size_t>(i)].artist.toLowerCase() == q)
-            return i;
+    const bool wantsAdlib  = q.contains("ad-lib") || q.contains("adlib");
+    const bool wantsDouble = q.contains("double") || q.contains("stack") || q.contains("choir");
 
-    // 2. Prefix match on artist
-    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
-        if (presets[static_cast<size_t>(i)].artist.toLowerCase().startsWith(q))
-            return i;
+    auto stripThe = [](const juce::String& s) -> juce::String
+    {
+        return s.startsWith("the ") ? s.substring(4) : s;
+    };
+
+    // 1. Exact match (with or without leading "The ")
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+        {
+            const auto& p = presets[static_cast<size_t>(i)];
+            if (pass == 0 && !wantsAdlib && !wantsDouble && p.category != VocalCategory::Main)
+                continue;
+            const auto a = p.artist.toLowerCase();
+            if (a == q || stripThe(a) == q)
+                return i;
+        }
+    }
+
+    // 2. Prefix match (prefer Main Vocal unless query asks for Ad-Lib/Double)
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+        {
+            const auto& p = presets[static_cast<size_t>(i)];
+            if (pass == 0 && !wantsAdlib && !wantsDouble && p.category != VocalCategory::Main)
+                continue;
+            const auto a = p.artist.toLowerCase();
+            if (a.startsWith(q) || stripThe(a).startsWith(q))
+                return i;
+        }
+    }
 
     // 3. Substring match on artist or scroll name
-    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+    for (int pass = 0; pass < 2; ++pass)
     {
-        const auto& p = presets[static_cast<size_t>(i)];
-        if (p.artist.toLowerCase().contains(q) || p.scrollName.toLowerCase().contains(q))
-            return i;
+        for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+        {
+            const auto& p = presets[static_cast<size_t>(i)];
+            if (pass == 0 && !wantsAdlib && !wantsDouble && p.category != VocalCategory::Main)
+                continue;
+            if (p.artist.toLowerCase().contains(q) || p.scrollName.toLowerCase().contains(q))
+                return i;
+        }
     }
     return -1;
 }
@@ -656,7 +744,6 @@ int PresetManager::conjureAndApplyArtist(const juce::String& artistName,
     if (clean.isEmpty())
         return currentIndex;
 
-    // If an exact/strong match exists in the Grimoire, load it directly!
     const int exactIdx = findBestMatchByArtist(clean);
     if (exactIdx >= 0)
     {
@@ -669,7 +756,6 @@ int PresetManager::conjureAndApplyArtist(const juce::String& artistName,
         }
     }
 
-    // Deterministic Arcane Artist Conjurer: crafts a musically balanced custom chain for ANY artist name!
     uint32_t h = 2166136261u;
     const juce::String lower = clean.toLowerCase();
     for (int i = 0; i < lower.length(); ++i)
@@ -686,10 +772,9 @@ int PresetManager::conjureAndApplyArtist(const juce::String& artistName,
         return lo + u * (hi - lo);
     };
 
-    // Smart acoustic hint detection from artist/style keywords
-    const bool hintTrap   = lower.contains("lil ") || lower.contains("young ") || lower.contains("trap") || lower.contains("metro") || lower.contains("gunna") || lower.contains("21 ") || lower.contains("migos");
-    const bool hintRock   = lower.contains("rock") || lower.contains("metal") || lower.contains("punk") || lower.contains("kurt") || lower.contains("linkin") || lower.contains("radiohead");
-    const bool hintBallad = lower.contains("shreya") || lower.contains("atif") || lower.contains("sonu") || lower.contains("singh") || lower.contains("soul") || lower.contains("sam ") || lower.contains("celine");
+    const bool hintTrap   = lower.contains("lil ") || lower.contains("young ") || lower.contains("trap") || lower.contains("migos");
+    const bool hintRock   = lower.contains("rock") || lower.contains("metal") || lower.contains("punk") || lower.contains("kurt");
+    const bool hintBallad = lower.contains("soul") || lower.contains("celine") || lower.contains("whitney") || lower.contains("singh");
     const bool hintAdlib  = (modeHint == VocalCategory::Adlib) || lower.contains("adlib") || lower.contains("ad-lib") || lower.contains("radio");
     const bool hintDouble = (modeHint == VocalCategory::Double) || lower.contains("double") || lower.contains("choir") || lower.contains("stack");
 
@@ -765,7 +850,7 @@ juce::File PresetManager::getUserPresetsDirectory() const
 {
     auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
                    .getChildFile("Prateek Audio")
-                   .getChildFile("Vocal Alchemy")
+                   .getChildFile("Prateek oneclick VOCALDNA")
                    .getChildFile("Presets");
     dir.createDirectory();
     return dir;
@@ -799,7 +884,6 @@ int PresetManager::saveUserPreset(const juce::String& artistOrTitle,
     userP.keyRoot = static_cast<int>(std::round(userP.params["key_root"]));
     userP.scaleType = static_cast<int>(std::round(userP.params["key_scale"]));
 
-    // Save to XML file on disk
     auto xml = std::make_unique<juce::XmlElement>("VocalAlchemyPreset");
     xml->setAttribute("id", userP.id);
     xml->setAttribute("artist", userP.artist);

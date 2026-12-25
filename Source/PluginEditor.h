@@ -191,9 +191,9 @@ private:
     juce::Label outGainLabel, widthLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outGainAtt, widthAtt;
 
-    // Bottom A/B Bar (DRY VOCAL | WITH VOCAL ALCHEMY)
+    // Bottom A/B Bar (DRY VOCAL | WITH oneclick VOCALDNA)
     juce::TextButton dryVocalBtn { juce::String::fromUTF8("DRY VOCAL  \xc2\xb7  raw signal") };
-    juce::TextButton wetAlchemyBtn { juce::String::fromUTF8("WITH VOCAL ALCHEMY  \xc2\xb7  active chain") };
+    juce::TextButton wetAlchemyBtn { juce::String::fromUTF8("WITH oneclick VOCALDNA  \xc2\xb7  active chain") };
 
     // Analyze Modal Cancel button
     juce::TextButton cancelAnalyzeBtn { "Cancel" };

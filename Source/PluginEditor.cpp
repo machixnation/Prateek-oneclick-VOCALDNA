@@ -350,7 +350,7 @@ PrateekVocalAlchemyAudioProcessorEditor::PresetBrowserModal::PresetBrowserModal(
     setupTab(tabUser, VocalCategory::User);
 
     addAndMakeVisible(searchBox);
-    searchBox.setTextToShowWhenEmpty("Search 67+ artists, ad-libs, doubles...", AlchemyTheme::silverDim);
+    searchBox.setTextToShowWhenEmpty("Search 160+ artists, ad-libs, doubles...", AlchemyTheme::silverDim);
     searchBox.setFont(juce::Font(juce::FontOptions(13.0f)));
     searchBox.onTextChange = [this]() { refreshList(); };
 
@@ -979,12 +979,12 @@ void PrateekVocalAlchemyAudioProcessorEditor::drawTopPillBar(juce::Graphics& g, 
     g.fillEllipse(cx - 1.8f, cy - 0.5f, 3.6f, 3.6f);
 
     g.setColour(AlchemyTheme::silverLight);
-    g.setFont(juce::Font(juce::FontOptions(12.5f, juce::Font::bold)));
-    g.drawText("VOCAL ALCHEMY", static_cast<int>(bar.getX() + 38.0f), static_cast<int>(bar.getY()), 135, static_cast<int>(bar.getHeight()), juce::Justification::centredLeft);
+    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    g.drawText("Prateek oneclick VOCALDNA", static_cast<int>(bar.getX() + 36.0f), static_cast<int>(bar.getY()), 205, static_cast<int>(bar.getHeight()), juce::Justification::centredLeft);
 
     // 18-Segment Fine MUZE-style Horizontal Level Meter
-    const float meterX = bar.getX() + 172.0f;
-    const float meterW = std::max(72.0f, bar.getWidth() * 0.14f);
+    const float meterX = bar.getX() + 240.0f;
+    const float meterW = std::max(68.0f, bar.getWidth() * 0.12f);
     const float level = juce::jlimit(0.0f, 1.0f, audioProcessor.getOutputLevel() * 1.35f);
     const int numSegs = 18;
     const float segGap = meterW / static_cast<float>(numSegs);

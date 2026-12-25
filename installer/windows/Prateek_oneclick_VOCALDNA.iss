@@ -1,14 +1,14 @@
 ; ============================================================================
-; Prateek VOCAL ALCHEMY v1.0.0 — All-in-One Windows x64 Setup Wizard (Inno Setup 6)
+; Prateek oneclick VOCALDNA v1.1.0 — All-in-One Windows x64 Setup Wizard
 ; Bundles: 64-bit VST3 Plug-in + Standalone App + Official Offline User Guide
-; Produces: dist\Prateek_VOCAL_ALCHEMY_1.0.0_Windows_Setup.exe
+; Produces: dist\Prateek_oneclick_VOCALDNA_1.1.0_Windows_Setup.exe
 ; ============================================================================
 
-#define AppName      "Prateek VOCAL ALCHEMY"
-#define AppVersion   "1.0.0"
+#define AppName      "Prateek oneclick VOCALDNA"
+#define AppVersion   "1.1.0"
 #define AppPublisher "Prateek Audio"
-#define AppExeName   "Prateek VOCAL ALCHEMY.exe"
-#define GuideName    "Prateek VOCAL ALCHEMY User Guide.html"
+#define AppExeName   "Prateek oneclick VOCALDNA.exe"
+#define GuideName    "Prateek oneclick VOCALDNA User Guide.html"
 
 #ifndef BuildDir
   #define BuildDir "..\..\build-win"
@@ -17,7 +17,7 @@
 #define ArtefactsDir BuildDir + "\PrateekVocalAlchemy_artefacts\Release"
 
 [Setup]
-AppId={{A73D9E41-52B8-4E19-9D44-000056414C43}
+AppId={{A73D9E41-52B8-4E19-9D44-000056444E41}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -26,7 +26,7 @@ DefaultDirName={autopf}\{#AppPublisher}\{#AppName}
 DefaultGroupName={#AppPublisher}\{#AppName}
 LicenseFile=..\license.txt
 OutputDir=..\..\dist
-OutputBaseFilename=Prateek_VOCAL_ALCHEMY_{#AppVersion}_Windows_Setup
+OutputBaseFilename=Prateek_oneclick_VOCALDNA_{#AppVersion}_Windows_Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -53,9 +53,9 @@ Name: "guide"; Description: "Official User Guide & Producer Manual (Offline HTML
 Name: "desktopicon"; Description: "Create a &Desktop shortcut for the Standalone App"; GroupDescription: "Additional shortcuts:"; Components: standalone; Flags: unchecked
 
 [Files]
-Source: "{#ArtefactsDir}\VST3\Prateek VOCAL ALCHEMY.vst3\*"; DestDir: "{code:GetVst3Dir}\Prateek VOCAL ALCHEMY.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ArtefactsDir}\VST3\Prateek oneclick VOCALDNA.vst3\*"; DestDir: "{code:GetVst3Dir}\Prateek oneclick VOCALDNA.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ArtefactsDir}\Standalone\{#AppExeName}"; DestDir: "{app}"; Components: standalone; Flags: ignoreversion
-Source: "..\..\docs\Prateek_VOCAL_ALCHEMY_User_Guide.html"; DestDir: "{app}"; DestName: "{#GuideName}"; Components: guide; Flags: ignoreversion
+Source: "..\..\docs\Prateek_oneclick_VOCALDNA_User_Guide.html"; DestDir: "{app}"; DestName: "{#GuideName}"; Components: guide; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Components: standalone

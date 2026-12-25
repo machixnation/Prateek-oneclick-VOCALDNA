@@ -1,4 +1,4 @@
-Prateek VOCAL ALCHEMY — End User License Agreement (EULA)
+Prateek oneclick VOCALDNA — End User License Agreement (EULA)
 Copyright (c) 2026 Prateek Audio. All rights reserved.
 
 This software (VST3, Audio Unit, and Standalone Application) is licensed for music production,

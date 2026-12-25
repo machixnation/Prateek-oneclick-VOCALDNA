@@ -38,9 +38,9 @@ if "%ISCC%"=="" (
     for /f "delims=" %%W in ('where iscc 2^>nul') do set "ISCC=%%W"
 )
 if "%ISCC%"=="" (
-    echo [ERROR] Inno Setup 6 ISCC.exe not found. Download Inno Setup 6 from https://jrsoftware.org/isinfo.php
+    echo [ERROR] Inno Setup 6 ISCC.exe not found.
     exit /b 1
 )
 
-"%ISCC%" "/DBuildDir=%REPO_ROOT%\%BUILD_DIR%" "%REPO_ROOT%\installer\windows\Prateek_VOCAL_ALCHEMY.iss"
+"%ISCC%" "/DBuildDir=%REPO_ROOT%\%BUILD_DIR%" "%REPO_ROOT%\installer\windows\Prateek_oneclick_VOCALDNA.iss"
 exit /b %errorlevel%

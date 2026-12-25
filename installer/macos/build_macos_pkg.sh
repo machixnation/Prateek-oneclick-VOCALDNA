@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-VERSION="1.0.0"
+VERSION="1.1.0"
 BUILD_DIR="$REPO_ROOT/build-mac"
 STAGE_DIR="$REPO_ROOT/build-pkg-stage"
 DIST_DIR="$REPO_ROOT/dist"
@@ -19,13 +19,13 @@ for arg in "$@"; do
 done
 
 echo "============================================================"
-echo "  Prateek VOCAL ALCHEMY v${VERSION} — All-in-One macOS PKG & DMG Builder"
+echo "  Prateek oneclick VOCALDNA v${VERSION} — macOS PKG & DMG Builder"
 echo "  (AU + VST3 + Standalone + Official User Guide)"
 echo "============================================================"
 
 if [ "$SKIP_BUILD" -eq 0 ]; then
   if ! xcode-select -p >/dev/null 2>&1; then
-    echo "[ERROR] Xcode Command Line Tools required. Run: xcode-select --install"
+    echo "[ERROR] Xcode Command Line Tools required."
     exit 1
   fi
   CMAKE_ARGS=(
@@ -44,10 +44,10 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
 fi
 
 ARTEFACTS_DIR="$BUILD_DIR/PrateekVocalAlchemy_artefacts/Release"
-AU_SRC="$ARTEFACTS_DIR/AU/Prateek VOCAL ALCHEMY.component"
-VST3_SRC="$ARTEFACTS_DIR/VST3/Prateek VOCAL ALCHEMY.vst3"
-APP_SRC="$ARTEFACTS_DIR/Standalone/Prateek VOCAL ALCHEMY.app"
-GUIDE_SRC="$REPO_ROOT/docs/Prateek_VOCAL_ALCHEMY_User_Guide.html"
+AU_SRC="$ARTEFACTS_DIR/AU/Prateek oneclick VOCALDNA.component"
+VST3_SRC="$ARTEFACTS_DIR/VST3/Prateek oneclick VOCALDNA.vst3"
+APP_SRC="$ARTEFACTS_DIR/Standalone/Prateek oneclick VOCALDNA.app"
+GUIDE_SRC="$REPO_ROOT/docs/Prateek_oneclick_VOCALDNA_User_Guide.html"
 
 for required in "$AU_SRC" "$VST3_SRC" "$APP_SRC"; do
   if [ ! -d "$required" ]; then
@@ -76,13 +76,13 @@ mkdir -p \
 cp -R "$AU_SRC"   "$STAGE_DIR/au_root/Library/Audio/Plug-Ins/Components/"
 cp -R "$VST3_SRC" "$STAGE_DIR/vst3_root/Library/Audio/Plug-Ins/VST3/"
 cp -R "$APP_SRC"  "$STAGE_DIR/app_root/Applications/"
-cp "$GUIDE_SRC"   "$STAGE_DIR/guide_root/Applications/Prateek Audio/Prateek VOCAL ALCHEMY User Guide.html"
+cp "$GUIDE_SRC"   "$STAGE_DIR/guide_root/Applications/Prateek Audio/Prateek oneclick VOCALDNA User Guide.html"
 
 SIGN_IDENTITY="${DEVELOPER_ID_APP:--}"
 for bundle in \
-  "$STAGE_DIR/au_root/Library/Audio/Plug-Ins/Components/Prateek VOCAL ALCHEMY.component" \
-  "$STAGE_DIR/vst3_root/Library/Audio/Plug-Ins/VST3/Prateek VOCAL ALCHEMY.vst3" \
-  "$STAGE_DIR/app_root/Applications/Prateek VOCAL ALCHEMY.app"; do
+  "$STAGE_DIR/au_root/Library/Audio/Plug-Ins/Components/Prateek oneclick VOCALDNA.component" \
+  "$STAGE_DIR/vst3_root/Library/Audio/Plug-Ins/VST3/Prateek oneclick VOCALDNA.vst3" \
+  "$STAGE_DIR/app_root/Applications/Prateek oneclick VOCALDNA.app"; do
   xattr -cr "$bundle" 2>/dev/null || true
   if [ "$SIGN_IDENTITY" = "-" ]; then
     codesign --force --deep --sign - "$bundle"
@@ -111,37 +111,37 @@ make_nonrelocatable_plist "$STAGE_DIR/app_root"  "$STAGE_DIR/app_comp.plist"
 pkgbuild \
   --root "$STAGE_DIR/au_root" \
   --component-plist "$STAGE_DIR/au_comp.plist" \
-  --identifier "com.prateekaudio.prateekvocalalchemy.au.pkg" \
+  --identifier "com.prateekaudio.prateekoneclickvocaldna.au.pkg" \
   --version "$VERSION" \
   --scripts "$STAGE_DIR/scripts" \
   --install-location "/" \
-  "$STAGE_DIR/components/Prateek_VOCAL_ALCHEMY_AU.pkg"
+  "$STAGE_DIR/components/Prateek_oneclick_VOCALDNA_AU.pkg"
 
 pkgbuild \
   --root "$STAGE_DIR/vst3_root" \
   --component-plist "$STAGE_DIR/vst3_comp.plist" \
-  --identifier "com.prateekaudio.prateekvocalalchemy.vst3.pkg" \
+  --identifier "com.prateekaudio.prateekoneclickvocaldna.vst3.pkg" \
   --version "$VERSION" \
   --scripts "$STAGE_DIR/scripts" \
   --install-location "/" \
-  "$STAGE_DIR/components/Prateek_VOCAL_ALCHEMY_VST3.pkg"
+  "$STAGE_DIR/components/Prateek_oneclick_VOCALDNA_VST3.pkg"
 
 pkgbuild \
   --root "$STAGE_DIR/app_root" \
   --component-plist "$STAGE_DIR/app_comp.plist" \
-  --identifier "com.prateekaudio.prateekvocalalchemy.standalone.pkg" \
+  --identifier "com.prateekaudio.prateekoneclickvocaldna.standalone.pkg" \
   --version "$VERSION" \
   --install-location "/" \
-  "$STAGE_DIR/components/Prateek_VOCAL_ALCHEMY_Standalone.pkg"
+  "$STAGE_DIR/components/Prateek_oneclick_VOCALDNA_Standalone.pkg"
 
 pkgbuild \
   --root "$STAGE_DIR/guide_root" \
-  --identifier "com.prateekaudio.prateekvocalalchemy.guide.pkg" \
+  --identifier "com.prateekaudio.prateekoneclickvocaldna.guide.pkg" \
   --version "$VERSION" \
   --install-location "/" \
-  "$STAGE_DIR/components/Prateek_VOCAL_ALCHEMY_Guide.pkg"
+  "$STAGE_DIR/components/Prateek_oneclick_VOCALDNA_Guide.pkg"
 
-PKG_OUT="$DIST_DIR/Prateek_VOCAL_ALCHEMY_${VERSION}_macOS_Installer.pkg"
+PKG_OUT="$DIST_DIR/Prateek_oneclick_VOCALDNA_${VERSION}_macOS_Installer.pkg"
 rm -f "$PKG_OUT"
 
 PRODUCTBUILD_ARGS=(
@@ -154,16 +154,16 @@ if [ -n "${DEVELOPER_ID_INSTALLER:-}" ]; then
 fi
 productbuild "${PRODUCTBUILD_ARGS[@]}" "$PKG_OUT"
 
-DMG_OUT="$DIST_DIR/Prateek_VOCAL_ALCHEMY_${VERSION}_macOS.dmg"
+DMG_OUT="$DIST_DIR/Prateek_oneclick_VOCALDNA_${VERSION}_macOS.dmg"
 rm -f "$DMG_OUT"
 cp "$PKG_OUT" "$STAGE_DIR/dmg_root/"
-cp "$GUIDE_SRC" "$STAGE_DIR/dmg_root/Prateek VOCAL ALCHEMY User Guide.html"
-cp "$SCRIPT_DIR/Uninstall_Prateek_VOCAL_ALCHEMY.command" "$STAGE_DIR/dmg_root/"
-chmod +x "$STAGE_DIR/dmg_root/Uninstall_Prateek_VOCAL_ALCHEMY.command"
+cp "$GUIDE_SRC" "$STAGE_DIR/dmg_root/Prateek oneclick VOCALDNA User Guide.html"
+cp "$SCRIPT_DIR/Uninstall_Prateek_oneclick_VOCALDNA.command" "$STAGE_DIR/dmg_root/"
+chmod +x "$STAGE_DIR/dmg_root/Uninstall_Prateek_oneclick_VOCALDNA.command"
 
 DMG_OK=0
 for attempt in 1 2 3; do
-  if hdiutil create -volname "Prateek VOCAL ALCHEMY ${VERSION}" -srcfolder "$STAGE_DIR/dmg_root" -ov -format UDZO "$DMG_OUT"; then
+  if hdiutil create -volname "Prateek oneclick VOCALDNA ${VERSION}" -srcfolder "$STAGE_DIR/dmg_root" -ov -format UDZO "$DMG_OUT"; then
     DMG_OK=1
     break
   fi

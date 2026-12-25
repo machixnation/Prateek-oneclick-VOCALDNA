@@ -2,9 +2,9 @@
 set -e
 
 for target in \
-  "/Library/Audio/Plug-Ins/Components/Prateek VOCAL ALCHEMY.component" \
-  "/Library/Audio/Plug-Ins/VST3/Prateek VOCAL ALCHEMY.vst3" \
-  "/Applications/Prateek VOCAL ALCHEMY.app"; do
+  "/Library/Audio/Plug-Ins/Components/Prateek oneclick VOCALDNA.component" \
+  "/Library/Audio/Plug-Ins/VST3/Prateek oneclick VOCALDNA.vst3" \
+  "/Applications/Prateek oneclick VOCALDNA.app"; do
   if [ -d "$target" ]; then
     /usr/bin/xattr -cr "$target" 2>/dev/null || true
     /bin/chmod -R a+rX "$target" 2>/dev/null || true
