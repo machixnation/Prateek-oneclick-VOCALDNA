@@ -45,9 +45,9 @@ const std::array<ChamberSpec, 12>& getChamberSpecs()
           { { "comp_amount", "Glue Amount" }, { "comp_ratio", "Ratio" }, { "comp_release", "Release (ms)" }, { "comp_mix", "Parallel Mix" } } },
         { "DE-ESSER",      "deess_on",  "deess_amount",5,
           { { "deess_amount", "Sibilance Cut" }, { "deess_freq", "Focus Band (Hz)" } } },
-        { "SATURATION",    "sat_on",    "sat_drive",   4,
-          { { "sat_drive", "Drive" }, { "sat_warmth", "Warmth" } },
-          "sat_mode", "Voicing" },
+        { "TEXTURE / SAT", "sat_on",    "sat_drive",   4,
+          { { "sat_drive", "Texture Drive" }, { "sat_warmth", "Warmth / Tone" } },
+          "sat_mode", "Texture" },
         { "DOUBLER",       "dbl_on",    "dbl_mix",     3,
           { { "dbl_mix", "Double Mix" }, { "dbl_detune", "Detune Cents" }, { "dbl_width", "Stereo Spread" } } },
         { "HARMONY",       "harm_on",   "harm_mix",    1,
@@ -492,7 +492,7 @@ PrateekVocalAlchemyAudioProcessorEditor::PresetBrowserModal::PresetBrowserModal(
     setupTab(tabUser, VocalCategory::User);
 
     addAndMakeVisible(searchBox);
-    searchBox.setTextToShowWhenEmpty("Search 168+ artists, ad-libs, doubles...", AlchemyTheme::textDim());
+    searchBox.setTextToShowWhenEmpty("Search 225+ artists, textures, ad-libs, doubles...", AlchemyTheme::textDim());
     searchBox.setFont(juce::Font(juce::FontOptions(13.0f)));
     searchBox.onTextChange = [this]() { refreshList(); };
 
@@ -540,7 +540,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::PresetBrowserModal::refreshList()
     closeBtn.setColour(juce::TextButton::textColourOffId, AlchemyTheme::textPrimary());
     saveNewBtn.setColour(juce::TextButton::buttonColourId, AlchemyTheme::auroraTeal().withAlpha(0.18f));
     saveNewBtn.setColour(juce::TextButton::textColourOffId, AlchemyTheme::auroraTeal());
-    searchBox.setTextToShowWhenEmpty("Search 168+ artists, ad-libs, doubles...", AlchemyTheme::textDim());
+    searchBox.setTextToShowWhenEmpty("Search 225+ artists, textures, ad-libs, doubles...", AlchemyTheme::textDim());
 
     listBox.updateContent();
     repaint();
@@ -745,6 +745,23 @@ PrateekVocalAlchemyAudioProcessorEditor::PrateekVocalAlchemyAudioProcessorEditor
         }
     };
 
+    addAndMakeVisible(textureCycleBtn);
+    textureCycleBtn.setTooltip("Click to cycle unique vocal texture (Tube, Tape, Arcane, Velvet Silk, Chrome Fuzz, Psych Grain)");
+    textureCycleBtn.onClick = [this]()
+    {
+        if (auto* satOn = audioProcessor.apvts.getParameter("sat_on"))
+            if (satOn->getValue() < 0.5f)
+                satOn->setValueNotifyingHost(1.0f);
+        if (auto* satModeParam = audioProcessor.apvts.getParameter("sat_mode"))
+        {
+            const int cur = static_cast<int>(std::round(audioProcessor.apvts.getRawParameterValue("sat_mode")->load()));
+            const int next = (cur + 1) % 6;
+            satModeParam->setValueNotifyingHost(satModeParam->convertTo0to1(static_cast<float>(next)));
+        }
+        sigilPulse = 0.7f;
+        updatePresetDisplay();
+    };
+
     // 6 Sculpted Rotary Glass Arc Macro Controls (TUNE first, followed by vocal FX macros)
     struct MacroInfo { int iconIdx; const char* title; const char* id; int accentKind; };
     const std::array<MacroInfo, 6> mDefs {{
@@ -890,13 +907,16 @@ void PrateekVocalAlchemyAudioProcessorEditor::applyThemeColours()
     artistInput.setColour(juce::TextEditor::textColourId, AlchemyTheme::textPrimary());
     artistInput.setColour(juce::TextEditor::outlineColourId, AlchemyTheme::hairlineBright());
     artistInput.setColour(juce::TextEditor::focusedOutlineColourId, AlchemyTheme::auroraTeal().withAlpha(0.85f));
-    artistInput.setTextToShowWhenEmpty("Type artist name (Weeknd, Travis, SZA, Arijit...)", AlchemyTheme::textDim());
+    artistInput.setTextToShowWhenEmpty("Type artist (Future, Yaddi, Yeat, Weeknd...)", AlchemyTheme::textDim());
 
     conjureBtn.setColour(juce::TextButton::buttonColourId, AlchemyTheme::auroraTeal());
     conjureBtn.setColour(juce::TextButton::textColourOffId, AlchemyTheme::lightMode ? juce::Colours::white : juce::Colour(0xFF071018));
 
     openPresetsBtn.setColour(juce::TextButton::buttonColourId, AlchemyTheme::surfaceCard());
     openPresetsBtn.setColour(juce::TextButton::textColourOffId, AlchemyTheme::textPrimary());
+
+    textureCycleBtn.setColour(juce::TextButton::buttonColourId, AlchemyTheme::lightMode ? juce::Colour(0xFFFFF4E6) : juce::Colour(0xFF231A2C));
+    textureCycleBtn.setColour(juce::TextButton::textColourOffId, AlchemyTheme::auroraGold());
 
     for (auto& sl : inspSliders)
     {
@@ -981,6 +1001,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::setAdvancedMode(bool adv)
     artistInput.setVisible(!adv);
     conjureBtn.setVisible(!adv);
     openPresetsBtn.setVisible(!adv);
+    textureCycleBtn.setVisible(!adv);
     if (artistSuggestPopup && adv)
         artistSuggestPopup->setVisible(false);
 
@@ -1100,6 +1121,11 @@ void PrateekVocalAlchemyAudioProcessorEditor::triggerArtistConjure()
 void PrateekVocalAlchemyAudioProcessorEditor::updatePresetDisplay()
 {
     openPresetsBtn.setButtonText("PRESETS (" + juce::String(audioProcessor.presetManager.getNumPresets()) + ")");
+    static const char* kTexNames[6] = { "TUBE", "TAPE", "ARCANE", "VELVET SILK", "CHROME FUZZ", "PSYCH GRAIN" };
+    const int texIdx = audioProcessor.apvts.getRawParameterValue("sat_mode")
+        ? juce::jlimit(0, 5, static_cast<int>(std::round(audioProcessor.apvts.getRawParameterValue("sat_mode")->load())))
+        : 0;
+    textureCycleBtn.setButtonText(juce::String("TEX: ") + kTexNames[texIdx]);
     for (auto& mc : macroColumns) if (mc) mc->repaint();
     for (auto& c : chamberCards) if (c) c->repaint();
     repaint();
@@ -1473,8 +1499,9 @@ void PrateekVocalAlchemyAudioProcessorEditor::drawSimpleCenterpiece(juce::Graphi
     g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
     g.drawText(subText, subPill.reduced(12.0f, 0.0f), juce::Justification::centred, true);
 
-    // Live Auto-Tune Pitch Lock Telemetry Pill (below the artist search bar)
-    auto pitchPill = area.withSizeKeepingCentre(346.0f, 28.0f).withY(area.getCentreY() + 56.0f);
+    // Live Auto-Tune Pitch Lock Telemetry Pill (left side of 502px row beside 1-click Texture pill)
+    const float rowX = area.getCentreX() - 251.0f;
+    auto pitchPill = juce::Rectangle<float>(rowX, area.getCentreY() + 56.0f, 332.0f, 28.0f);
     drawLivePitchPill(g, pitchPill, active);
 
     // Analyze Result Summary Toast (if recently analyzed)
@@ -1832,6 +1859,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::resized()
         artistInput.setBounds(sx, sy, searchW, 34);
         conjureBtn.setBounds(sx + searchW + 8, sy, conjW, 34);
         openPresetsBtn.setBounds(sx + searchW + conjW + 16, sy, presW, 34);
+        textureCycleBtn.setBounds(sx + 340, sy + 44, totalW - 340, 28);
 
         if (artistSuggestPopup)
             artistSuggestPopup->setBounds(sx, sy + 38, searchW + conjW + 8, artistSuggestPopup->getHeight());

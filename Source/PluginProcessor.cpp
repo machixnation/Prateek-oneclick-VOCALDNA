@@ -82,12 +82,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout PrateekVocalAlchemyAudioProc
     params.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("deess_freq", 1), "De-Ess Freq Hz",
         juce::NormalisableRange<float>(4500.0f, 9500.0f, 10.0f), 6800.0f));
 
-    // ---- 6. Saturation ----
-    params.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("sat_on", 1), "Saturation On", true));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("sat_drive", 1), "Sat Drive", unitRange, 0.36f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("sat_warmth", 1), "Sat Warmth", unitRange, 0.58f));
-    params.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("sat_mode", 1), "Sat Voicing",
-        juce::StringArray{ "Tube", "Tape", "Arcane" }, 0));
+    // ---- 6. Saturation & Unique Vocal Texture ----
+    params.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("sat_on", 1), "Texture & Sat On", true));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("sat_drive", 1), "Texture Drive", unitRange, 0.36f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("sat_warmth", 1), "Texture Warmth", unitRange, 0.58f));
+    params.push_back(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("sat_mode", 1), "Vocal Texture",
+        juce::StringArray{ "Tube", "Tape", "Arcane", "Velvet Silk", "Chrome Fuzz", "Psych Grain" }, 0));
 
     // ---- 7. Doubler ----
     params.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("dbl_on", 1), "Doubler On", false));
@@ -294,7 +294,7 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
     const bool satOn        = loadF("sat_on") > 0.5f;
     const float satDrive    = VocalAlchemyDSP::clampf(loadF("sat_drive") * 0.75f + mIntensity * 0.18f, 0.0f, 0.75f);
     const float satWarmth   = VocalAlchemyDSP::clampf(loadF("sat_warmth") * 0.70f + mBody * 0.30f, 0.0f, 1.0f);
-    const auto satMode      = static_cast<VocalAlchemyDSP::AlchemicalSaturation::Mode>(static_cast<int>(std::round(loadF("sat_mode"))));
+    const auto satMode      = static_cast<VocalAlchemyDSP::AlchemicalSaturation::Mode>(juce::jlimit(0, 5, static_cast<int>(std::round(loadF("sat_mode")))));
 
     // Mode-aware Doubler / Ad-Lib enhancement
     const bool dblOn        = (loadF("dbl_on") > 0.5f) || (vocalMode == 2);

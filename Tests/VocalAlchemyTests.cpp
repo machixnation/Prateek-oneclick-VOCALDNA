@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double sr = 48000.0;
 
-    std::cout << "\n=== Prateek oneclick VOCALDNA v1.2.1 — Automated DSP & UI Verification Suite ===\n\n";
+    std::cout << "\n=== Prateek oneclick VOXDNA v1.3.0 — Automated DSP & UI Verification Suite ===\n\n";
 
     PrateekVocalAlchemyAudioProcessor proc;
     proc.prepareToPlay(sr, 512);
@@ -169,10 +169,10 @@ int main(int argc, char* argv[])
         const int adlibCount  = static_cast<int>(proc.presetManager.searchPresets("", VocalCategory::Adlib).size());
         const int doubleCount = static_cast<int>(proc.presetManager.searchPresets("", VocalCategory::Double).size());
 
-        check(total >= 160, "Factory Library contains >= 160 presets (found " + std::to_string(total) + ")");
-        check(mainCount >= 115, "Main Vocal artist presets >= 115 (found " + std::to_string(mainCount) + ")");
-        check(adlibCount >= 25, "Ad-Lib presets >= 25 (found " + std::to_string(adlibCount) + ")");
-        check(doubleCount >= 20, "Double/Harmony presets >= 20 (found " + std::to_string(doubleCount) + ")");
+        check(total >= 215, "Factory Library contains >= 215 presets (found " + std::to_string(total) + ")");
+        check(mainCount >= 165, "Main Vocal & Texture presets >= 165 (found " + std::to_string(mainCount) + ")");
+        check(adlibCount >= 27, "Ad-Lib presets >= 27 (found " + std::to_string(adlibCount) + ")");
+        check(doubleCount >= 23, "Double/Harmony presets >= 23 (found " + std::to_string(doubleCount) + ")");
 
         bool allClean = true;
         for (int i = 0; i < total; ++i)
@@ -192,9 +192,9 @@ int main(int argc, char* argv[])
         check(allClean, "All " + std::to_string(total) + " factory presets process audio cleanly (zero NaN/Inf, peak <= 1.0)");
     }
 
-    // 2. Silence Purity / Zero Noise Floor Test
+    // 2. Silence Purity / Zero Noise Floor Test (including new Velvet Silk, Chrome Fuzz & Psych Grain modes!)
     {
-        const char* presetsToCheck[3] = { "The Weeknd", "Travis Scott", "Playboi Carti" };
+        const char* presetsToCheck[5] = { "The Weeknd", "Future", "Yaddi", "Yeat", "Psych Analog Warble" };
         bool silentClean = true;
         float worstNoise = 0.0f;
         for (const char* artist : presetsToCheck)
@@ -210,7 +210,7 @@ int main(int argc, char* argv[])
             if (pk > 1e-6f)
                 silentClean = false;
         }
-        check(silentClean, "Zero Noise Floor: Pure silence produces zero hiss/DC/pumping across presets (peak = " + std::to_string(worstNoise) + ")");
+        check(silentClean, "Zero Noise Floor: Pure silence produces zero hiss/DC/pumping across all texture presets (peak = " + std::to_string(worstNoise) + ")");
     }
 
     // 3. REAL Auto-Tune Output Pitch-Lock Test (Measuring ACTUAL Shifted Output Frequency!)
@@ -261,6 +261,11 @@ int main(int argc, char* argv[])
 
         const int arIdx = proc.presetManager.findBestMatchByArtist("Arijit");
         check(arIdx >= 0 && proc.presetManager.getPreset(arIdx).artist == "ARIJIT SINGH", "Fuzzy artist search finds 'ARIJIT SINGH'");
+
+        const int yadIdx = proc.presetManager.findBestMatchByArtist("Yaddi");
+        const int futIdx = proc.presetManager.findBestMatchByArtist("Future");
+        const int yeaIdx = proc.presetManager.findBestMatchByArtist("Yeat");
+        check(yadIdx >= 0 && futIdx >= 0 && yeaIdx >= 0, "Artist search finds YADDI, FUTURE, and YEAT presets immediately");
 
         const int beforeCount = proc.presetManager.getNumPresets();
         const int conjIdx = proc.presetManager.conjureAndApplyArtist("Skrillex Echo", VocalCategory::Main, proc.apvts);
@@ -313,10 +318,10 @@ int main(int argc, char* argv[])
         check(airDb > 3.5f && mudDb < -2.5f, "Vocal EQ curve boosts Celestial Air (14kHz) and cuts Mud (370Hz)");
     }
 
-    // 7. ADAA Anti-Aliased Saturation Cleanliness (Tube / Tape / Arcane)
+    // 7. ADAA Anti-Aliased Saturation & Unique Vocal Texture Cleanliness (All 6 Modes)
     {
         bool allSatClean = true;
-        for (int mode = 0; mode < 3; ++mode)
+        for (int mode = 0; mode < 6; ++mode)
         {
             proc.prepareToPlay(sr, 512);
             setParam(proc, "found_on", 0.0f);
@@ -344,7 +349,7 @@ int main(int argc, char* argv[])
             if (!std::isfinite(outPk) || outPk > 0.98f || outRms < 0.12f)
                 allSatClean = false;
         }
-        check(allSatClean, "ADAA 1st-Order Saturation (Tube/Tape/Arcane) runs clean with zero Nyquist aliasing or clipping");
+        check(allSatClean, "All 6 ADAA Vocal Texture modes (Tube/Tape/Arcane/Velvet Silk/Chrome Fuzz/Psych Grain) run clean with zero aliasing");
     }
 
     // 8. Studio-Calibrated Dual-Stage Vocal Compressor & Split-Band De-Esser

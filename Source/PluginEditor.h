@@ -182,6 +182,7 @@ private:
     juce::TextEditor artistInput;
     juce::TextButton conjureBtn { "CONJURE" };
     juce::TextButton openPresetsBtn { "PRESETS" };
+    juce::TextButton textureCycleBtn { "TEXTURE: TUBE" };
 
     std::array<std::unique_ptr<MacroColumn>, 6> macroColumns;
 

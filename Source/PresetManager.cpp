@@ -225,16 +225,18 @@ void PresetManager::buildFactoryGrimoire()
     // =========================================================================
     static const std::vector<ArtistRecipe> kArtistRecipes = {
         // ---- FLAGSHIP MODERN ICONS ----
-        { "The Weeknd",       "Midnight Halo",     "R&B",       "Lush dark hall | Silky top air | Smooth synth polish",      6, 0,  68, 66, 78, 60, 68, 68, 1, 0.00f, 0.16f, 0.28f,  0.00f, 2 },
-        { "Travis Scott",     "Astral Auto",       "Trap",      "0ms hard pitch lock | Psychedelic ping-pong | Wide shimmer",1, 0,  86, 84, 82, 54, 74, 97, 2, 0.18f, 0.00f, 0.35f,  0.00f, 2 },
-        { "Billie Eilish",    "Obsidian Whisper",  "Alt Pop",   "Ultra-close ASMR breath | Velvet low-mid | Surgical de-ess",7, 0,  40, 46, 90, 74, 24, 36, 0, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
-        { "SZA",              "Velvet Aura",       "R&B",       "Warm triode body | Dreamy neo-soul mist | Natural glide",   3, 0,  64, 58, 68, 76, 60, 56, 0, 0.00f, 0.14f, 0.20f,  0.00f, 2 },
+        { "The Weeknd",       "Midnight Halo",     "R&B",       "Velvet Silk sheen | Lush dark hall | Silky top air",      6, 0,  68, 66, 78, 60, 68, 68, 3, 0.00f, 0.16f, 0.28f,  0.00f, 2 },
+        { "Travis Scott",     "Astral Auto",       "Trap",      "0ms hard pitch lock | Psychedelic ping-pong | Shimmer",   1, 0,  86, 84, 82, 54, 74, 97, 4, 0.18f, 0.00f, 0.35f,  0.00f, 2 },
+        { "Future",           "Pluto Chamber",     "Trap",      "Chrome Fuzz grit | Heavy trap autotune | Dark hall",      2, 0,  82, 84, 72, 66, 60, 96, 4, 0.00f, 0.00f, 0.18f, -0.08f, 2 },
+        { "Yaddi (Lil Yachty)","Concrete Psych",   "Psych Trap","Psych Grain tape warble | Dreamy chorus | Melodic tune",  7, 0,  84, 68, 76, 62, 72, 90, 5, 0.14f, 0.28f, 0.30f,  0.04f, 2 },
+        { "Yeat",             "Bell Crucible",     "Rage",      "Chrome Fuzz rage bite | Front punch | Alien autotune",    0, 0,  94, 92, 80, 60, 60, 97, 4, 0.24f, 0.00f, 0.22f, -0.10f, 1 },
+        { "Billie Eilish",    "Obsidian Whisper",  "Alt Pop",   "Ultra-close ASMR breath | Velvet low-mid | Surgical air", 7, 0,  40, 46, 90, 74, 24, 36, 3, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
+        { "SZA",              "Velvet Aura",       "R&B",       "Velvet Silk body | Dreamy neo-soul mist | Natural glide", 3, 0,  64, 58, 68, 76, 60, 56, 3, 0.00f, 0.14f, 0.20f,  0.00f, 2 },
         { "Drake",            "Nocturne Gold",     "Hip-Hop",   "Warm chest punch | OVO dark plate | Controlled tune",      10, 0,  58, 74, 60, 78, 46, 66, 1, 0.00f, 0.00f, 0.08f,  0.00f, 0 },
-        { "Taylor Swift",     "Celestial Pop",     "Pop",       "Radio-ready gloss | Crisp airy top | Silky studio glue",    2, 1,  58, 64, 84, 56, 44, 50, 0, 0.12f, 0.00f, 0.16f,  0.00f, 2 },
-        { "Ariana Grande",    "Siren Crown",       "Pop",       "Angelic 12kHz sparkle | Whistle headroom | Shimmer halo",   4, 1,  74, 62, 94, 48, 66, 60, 2, 0.18f, 0.00f, 0.38f,  0.05f, 2 },
-        { "Don Toliver",      "Nebula Glide",      "Trap",      "Syrupy vocal formant | Wide ping-pong nebula | Locked tune",9, 0,  86, 78, 76, 60, 84, 94, 2, 0.00f, 0.22f, 0.40f, -0.18f, 2 },
-        { "Playboi Carti",    "Eclipse Rage",      "Rage",      "Molten Arcane overdrive | Razor-fast snap | Bright cut",    4, 3,  92, 95, 86, 48, 54, 98, 2, 0.00f, 0.00f, 0.18f,  0.22f, 1 },
-        { "Yeat",             "Bell Crucible",     "Rage",      "Hyper-compressed front punch | Hard alien autotune",        0, 0,  94, 92, 80, 60, 60, 96, 2, 0.24f, 0.00f, 0.22f, -0.10f, 1 },
+        { "Taylor Swift",     "Celestial Pop",     "Pop",       "Radio-ready gloss | Velvet Silk air | Studio glue",       2, 1,  58, 64, 84, 56, 44, 50, 3, 0.12f, 0.00f, 0.16f,  0.00f, 2 },
+        { "Ariana Grande",    "Siren Crown",       "Pop",       "Angelic 12kHz Velvet Silk | Whistle headroom | Halo",     4, 1,  74, 62, 94, 48, 66, 60, 3, 0.18f, 0.00f, 0.38f,  0.05f, 2 },
+        { "Don Toliver",      "Nebula Glide",      "Trap",      "Psych Grain syrupy formant | Wide ping-pong nebula",      9, 0,  86, 78, 76, 60, 84, 94, 5, 0.00f, 0.22f, 0.40f, -0.18f, 2 },
+        { "Playboi Carti",    "Eclipse Rage",      "Rage",      "Chrome Fuzz overdrive | Razor-fast snap | Bright cut",    4, 3,  92, 95, 86, 48, 54, 98, 4, 0.00f, 0.00f, 0.18f,  0.22f, 1 },
 
         // ---- POP (20+ ICONS) ----
         { "Sabrina Carpenter","Starlight Silk",    "Pop",       "Glossy modern pop top | Tight comp | Bright shimmer",      10, 1,  64, 68, 88, 52, 46, 62, 0, 0.14f, 0.00f, 0.22f,  0.05f, 2 },
@@ -278,8 +280,13 @@ void PresetManager::buildFactoryGrimoire()
         { "Amy Winehouse",    "Back To Tape",      "Soul",      "Vintage 60s ribbon & tape | Spring-like room | Warm grit",  2, 0,  64, 66, 56, 76, 48, 12, 1, 0.00f, 0.00f, 0.06f, -0.05f, 4 },
         { "Stevie Wonder",    "Motown Sun",        "Soul",      "Golden analog warmth | Natural dynamic joy | Lush chamber", 3, 1,  56, 64, 72, 74, 46, 10, 0, 0.00f, 0.00f, 0.08f,  0.00f, 4 },
 
-        // ---- TRAP / MELODIC RAP (17+ ICONS) ----
-        { "Future",           "Pluto Chamber",     "Trap",      "Heavy trap autotune | Gritty low-mid | Slap + dark hall",   2, 0,  80, 84, 70, 66, 60, 95, 0, 0.00f, 0.00f, 0.18f, -0.08f, 2 },
+        // ---- TRAP / MELODIC RAP / FUTURE / YADDI / YEAT ERAS ----
+        { "Future (Monster)", "Dark Atlanta",      "Trap",      "Heavy Chrome Fuzz grit | Raspy low-mid | Hard lock",      2, 0,  86, 88, 68, 72, 54, 97, 4, 0.10f, 0.00f, 0.16f, -0.12f, 1 },
+        { "Future (HNDRXX)",  "Melodic Pluto",     "Trap/R&B",  "Velvet Silk croon | Lush dark hall | Smooth trap tune",   5, 0,  78, 72, 78, 66, 74, 92, 3, 0.00f, 0.14f, 0.28f, -0.04f, 2 },
+        { "Lil Yachty",       "Let's Start Here",  "Psych Rock","Psych Grain analog flutter | Lush Pink Floyd hall | Warm",  9, 0,  88, 64, 74, 68, 82, 72, 5, 0.12f, 0.30f, 0.36f,  0.00f, 2 },
+        { "Yaddi Melodic",    "Boat Auto-Croon",   "Trap",      "Bright playful hard lock | Velvet Silk top | 1/8D echo",  3, 0,  80, 76, 86, 56, 62, 95, 3, 0.14f, 0.12f, 0.24f,  0.08f, 2 },
+        { "Yeat (2093)",      "Dystopian Vox",     "Rage",      "Dark Chrome Fuzz cyberpunk grit | Deep formant | Arena",  1, 0,  94, 90, 74, 68, 72, 96, 4, 0.22f, 0.16f, 0.28f, -0.18f, 2 },
+        { "Yeat (Up 2 Me)",   "Twizzy Overdrive",  "Rage",      "Aggressive front rage stack | Instant 0ms lock | Bright", 0, 0,  96, 94, 84, 56, 54, 98, 4, 0.26f, 0.00f, 0.20f, -0.06f, 1 },
         { "Lil Uzi Vert",     "Hypernova",         "Trap",      "Bright futuristic pitch | Crisp high-energy | Wide echo",  11, 0,  84, 84, 88, 46, 60, 94, 2, 0.14f, 0.00f, 0.24f,  0.10f, 1 },
         { "Post Malone",      "Stardust Vibrato",  "Pop/Trap",  "Wide vibrato-friendly tune | Warm grit | Lush arena",       0, 1,  76, 76, 74, 66, 78, 84, 1, 0.00f, 0.18f, 0.26f,  0.00f, 2 },
         { "Lil Baby",         "Atlanta Crisp",     "Trap",      "Punchy fast autotune | Razor presence | Clean tight tail",  6, 0,  72, 82, 82, 58, 44, 92, 2, 0.00f, 0.00f, 0.12f,  0.00f, 1 },
@@ -363,7 +370,59 @@ void PresetManager::buildFactoryGrimoire()
         { "Freddie Mercury",  "Bohemian Crown",    "Rock",      "Majestic operatic projection | Golden console | Wide",     10, 1,  68, 78, 82, 72, 62, 10, 0, 0.18f, 0.00f, 0.20f,  0.00f, 0 },
         { "Fred Again",       "Delilah Mist",      "Electronic","Intimate chopped-vocal shimmer | Warm tape | Club space",   6, 0,  80, 66, 84, 62, 74, 68, 1, 0.16f, 0.20f, 0.38f,  0.04f, 2 },
         { "Daft Punk",        "Prism Droid",       "Electronic","Hyper-locked crisp synth voice | Dimension chorus | Clean", 9, 0,  94, 76, 86, 54, 58, 99, 2, 0.24f, 0.36f, 0.28f,  0.10f, 1 },
-        { "Clairo",           "Lo-Fi Blossom",     "Indie",     "Soft cozy bedroom tape | Warm rounded lows | Gentle room",  0, 1,  50, 44, 70, 70, 50, 34, 1, 0.12f, 0.16f, 0.14f,  0.00f, 2 }
+        { "Clairo",           "Lo-Fi Blossom",     "Indie",     "Psych Grain bedroom tape | Warm rounded lows | Cozy",     0, 1,  54, 44, 70, 70, 50, 34, 5, 0.12f, 0.16f, 0.14f,  0.00f, 2 },
+
+        // ---- EXPANDED MODERN TRAP / MELODIC / DRILL / UNDERGROUND (22 ICONS) ----
+        { "Lil Durk",         "Voice Of Streets",  "Trap",      "Emotional raspy autotune | Crisp cut | Dark pain hall",   6, 0,  78, 84, 80, 62, 58, 94, 4, 0.00f, 0.00f, 0.20f,  0.00f, 2 },
+        { "Rod Wave",         "Soul Pain Ballad",  "Melodic",   "Warm soulful tube chest | Lush emotional hall | Glide",   4, 0,  66, 70, 74, 78, 68, 76, 0, 0.00f, 0.00f, 0.24f, -0.04f, 0 },
+        { "NBA YoungBoy",     "Baton Rouge Raw",   "Trap",      "Raw forward melodic grit | Fast tune | Punchy presence",  1, 0,  80, 88, 78, 64, 48, 92, 4, 0.00f, 0.00f, 0.14f,  0.00f, 1 },
+        { "Kodak Black",      "Sniper Raspy",      "Trap",      "Gritty analog tube edge | Distinctive mid cut | Slap",    9, 0,  70, 84, 72, 68, 44, 78, 0, 0.00f, 0.00f, 0.10f, -0.04f, 4 },
+        { "Lil Tecca",        "Ransom Gloss",      "Melodic",   "Velvet Silk bright pop-trap | Clean tune | Bouncy echo",  7, 0,  78, 74, 88, 54, 56, 92, 3, 0.14f, 0.00f, 0.22f,  0.04f, 1 },
+        { "NLE Choppa",       "Shotta Punch",      "Hip-Hop",   "Hard-hitting dry front punch | Razor 3kHz bite | Tight",  2, 0,  58, 90, 78, 68, 22, 24, 4, 0.00f, 0.00f, 0.06f,  0.00f, 4 },
+        { "Pooh Shiesty",     "Memphis Ice",       "Trap",      "Cold crisp Memphis vocal | Tight 1176 slam | Dark room",  10, 0, 56, 86, 74, 72, 26, 20, 0, 0.00f, 0.00f, 0.06f, -0.06f, 4 },
+        { "Key Glock",        "Glizock Crisp",     "Trap",      "Confident bold mid-chest | Clean console glue | Dry",     4, 0,  52, 86, 76, 74, 20, 12, 1, 0.00f, 0.00f, 0.04f, -0.05f, 4 },
+        { "BigXthaPlug",      "Texas Baritone",    "Hip-Hop",   "Massive booming baritone | Heavy punch | Tight slap",     2, 0,  54, 90, 70, 86, 24, 10, 0, 0.12f, 0.00f, 0.06f, -0.10f, 4 },
+        { "BossMan Dlow",     "Pot Scraper",       "Trap",      "Raw street authority | Chrome Fuzz edge | Forward cut",   7, 0,  62, 90, 76, 72, 24, 18, 4, 0.00f, 0.00f, 0.06f, -0.04f, 4 },
+        { "Baby Keem",        "Hillbillies Edge",  "Hip-Hop",   "Playful sharp presence | Dynamic punch | Creative echo",  9, 0,  74, 84, 82, 60, 46, 62, 2, 0.12f, 0.00f, 0.14f,  0.06f, 1 },
+        { "JID",              "DiCaprio Razor",    "Hip-Hop",   "Hyper-articulate lyrical speed | Zero mud | Tight air",   1, 0,  54, 88, 82, 62, 22, 16, 0, 0.00f, 0.00f, 0.06f,  0.02f, 4 },
+        { "Denzel Curry",     "Meltdown Drive",    "Hip-Hop",   "Aggressive Chrome Fuzz energy | Hard FET bite | Raw",     4, 0,  72, 94, 80, 68, 30, 14, 4, 0.14f, 0.00f, 0.08f,  0.00f, 4 },
+        { "Ski Mask",         "Fast Flow Bite",    "Trap",      "Punchy cartoon-sharp articulation | Bright cut | Slap",   6, 0,  66, 90, 84, 58, 28, 26, 2, 0.12f, 0.00f, 0.08f,  0.06f, 4 },
+        { "Rich Amiri",       "One Call Cloud",    "Pluggnb",   "Deep melodic pluggnb tune | Velvet Silk air | Wide halo", 3, 0,  82, 74, 84, 64, 68, 94, 3, 0.14f, 0.14f, 0.28f, -0.04f, 2 },
+        { "OsamaSon",         "Flexx Rage",        "Rage",      "High-energy Chrome Fuzz distortion | 0ms snap | Bright",  0, 3,  94, 94, 88, 48, 50, 98, 4, 0.18f, 0.00f, 0.16f,  0.14f, 1 },
+        { "Ian",              "Valedictorian",     "Trap",      "Modern crisp ATL-inspired tune | Clean air | Bounce",     2, 0,  78, 80, 84, 58, 52, 92, 2, 0.12f, 0.00f, 0.18f,  0.00f, 1 },
+        { "Tory Lanez",       "Chixtape Velvet",   "R&B/Trap",  "Velvet Silk 80s gloss | Smooth pitch lock | Lush plate",  8, 0,  74, 70, 86, 62, 66, 86, 3, 0.14f, 0.18f, 0.26f,  0.00f, 2 },
+        { "A Boogie",         "Hoodie Melodic",    "Melodic",   "NYC emotional auto-croon | Crisp air | Warm hall tail",   5, 0,  76, 74, 84, 58, 62, 93, 3, 0.10f, 0.00f, 0.22f,  0.04f, 2 },
+        { "Lil Tjay",         "Bronx Cry",         "Melodic",   "High melodic trap sheen | Tight lock | Wide reverb",      11, 0, 78, 76, 86, 54, 66, 94, 3, 0.12f, 0.00f, 0.26f,  0.06f, 2 },
+        { "Pop Smoke",        "Woo Baritone",      "Drill",     "Thunderous gravelly baritone | Heavy FET | Dark plate",   1, 0,  64, 92, 72, 90, 36, 18, 4, 0.14f, 0.00f, 0.10f, -0.14f, 4 },
+        { "Fivio Foreign",    "Brooklyn Drill",    "Drill",     "Gritty energetic drill cut | Aggressive punch | Tight",   6, 0,  60, 90, 78, 74, 28, 22, 4, 0.12f, 0.00f, 0.08f, -0.06f, 4 },
+
+        // ---- EXPANDED R&B / ALT / UK / AFRO / LATIN / DESI (16 ICONS) ----
+        { "Steve Lacy",       "Gemini Psych",      "Alt R&B",   "Psych Grain warm tape flutter | Indie chorus | Intimate", 9, 0,  74, 58, 72, 68, 56, 42, 5, 0.10f, 0.26f, 0.18f,  0.00f, 2 },
+        { "Omar Apollo",      "Ivory Silk",        "R&B/Pop",   "Velvet Silk falsetto polish | Warm analog lows | Hall",   2, 0,  68, 60, 82, 68, 64, 54, 3, 0.10f, 0.14f, 0.24f,  0.00f, 2 },
+        { "Victoria Monet",   "Jaguar Velvet",     "R&B",       "Lush golden R&B groove | Velvet Silk air | Warm stack",   5, 0,  66, 66, 84, 70, 56, 48, 3, 0.16f, 0.12f, 0.22f,  0.00f, 2 },
+        { "Coco Jones",       "ICU Gold",          "R&B/Soul",  "Commanding soulful clarity | Warm tube glow | Grand",     10, 0, 62, 70, 82, 72, 64, 36, 0, 0.10f, 0.00f, 0.22f,  0.00f, 0 },
+        { "Cleo Sol",         "Mother Tape",       "Soul",      "Psych Grain warm vintage tape | Intimate breath | Cozy",  7, 1,  56, 48, 70, 76, 58, 22, 5, 0.00f, 0.00f, 0.16f,  0.00f, 2 },
+        { "Dave",             "Psychodrama Clean", "UK Rap",    "Ultra-intimate storytelling clarity | Dry warm chest",    4, 0,  46, 80, 74, 74, 20, 10, 1, 0.00f, 0.00f, 0.04f,  0.00f, 4 },
+        { "Skepta",           "Shutdown Grime",    "UK Grime",  "Punchy London console bite | Chrome Fuzz edge | Dry",     9, 0,  58, 90, 78, 74, 22, 12, 4, 0.00f, 0.00f, 0.06f, -0.06f, 4 },
+        { "RAYE",             "Escapism Brass",    "Pop/Soul",  "Dramatic soulful projection | Velvet Silk sheen | Hall",  0, 0,  68, 74, 86, 68, 62, 44, 3, 0.12f, 0.00f, 0.24f,  0.00f, 2 },
+        { "Ayra Starr",       "Rush Sparkle",      "Afrobeats", "Glossy bright Afro-pop sheen | Crisp tune | Airy bounce", 6, 0,  72, 68, 90, 56, 56, 76, 3, 0.14f, 0.00f, 0.24f,  0.04f, 1 },
+        { "Asake",            "Amapiano Choir",    "Afrobeats", "Bold rhythmic street-afro | Wide double | Groove echo",   2, 0,  74, 80, 78, 72, 56, 72, 0, 0.22f, 0.00f, 0.18f, -0.04f, 1 },
+        { "Rauw Alejandro",   "Saturno Neon",      "Latin",     "Futuristic synth-reggaeton | Velvet Silk | Chorus glow",  1, 0,  80, 74, 86, 60, 64, 86, 3, 0.14f, 0.20f, 0.26f,  0.02f, 1 },
+        { "Myke Towers",      "Lala Smooth",       "Reggaeton", "Confident smooth baritone flow | Tight bounce | Crisp",   7, 0,  66, 80, 78, 74, 46, 70, 1, 0.10f, 0.00f, 0.14f, -0.04f, 1 },
+        { "Yo Yo Honey Singh","Desi Kalakaar",     "Desi Pop",  "Big punchy party vocal | Bright cut | Club slapback",     4, 0,  70, 86, 82, 70, 42, 68, 4, 0.16f, 0.00f, 0.14f,  0.00f, 4 },
+        { "Hanumankind",      "Big Dawgs Grit",    "Desi Rap",  "Chrome Fuzz aggressive bite | Hard FET punch | Dry",      2, 0,  66, 92, 78, 74, 22, 10, 4, 0.10f, 0.00f, 0.06f, -0.04f, 4 },
+        { "Talwiinder",       "Undercover Mist",   "Punjabi",   "Moody dark Psych Grain vibe | Lush reverb | Smooth tune", 6, 0,  78, 68, 78, 64, 72, 82, 5, 0.10f, 0.18f, 0.28f, -0.04f, 2 },
+        { "Anuv Jain",        "Husn Whisper",      "Indie",     "Intimate warm acoustic vocal | Soft tape | Delicate hall",0, 1,  48, 46, 76, 68, 52, 26, 1, 0.00f, 0.00f, 0.16f,  0.00f, 2 },
+
+        // ---- 8 UNIQUE VOCAL TEXTURE SIGNATURE PRESETS ----
+        { "Velvet Silk Texture","Glossy Sheen",    "Texture",   "Velvet Silk harmonic air | Expensive Pop/R&B vocal coat", 6, 0,  76, 64, 90, 64, 54, 60, 3, 0.10f, 0.12f, 0.24f,  0.00f, 2 },
+        { "Chrome Rage Texture","Metal Grit",      "Texture",   "Chrome Fuzz mid-transistor crunch | Yeat/Future bite",    0, 0,  90, 92, 82, 62, 52, 92, 4, 0.18f, 0.00f, 0.18f, -0.08f, 1 },
+        { "Psych Analog Warble","Tape Flutter",    "Texture",   "Psych Grain stereo tape drift | Yaddi/Tame Impala bloom", 7, 0,  88, 62, 70, 68, 74, 68, 5, 0.12f, 0.30f, 0.28f,  0.00f, 2 },
+        { "Crystal Glass Vox",  "Prism Air",       "Texture",   "Hyper-clean Velvet Silk sparkle | Shimmering diamond top",4, 1,  80, 60, 96, 48, 68, 72, 3, 0.16f, 0.14f, 0.38f,  0.08f, 2 },
+        { "Midnight Vinyl Tape","Lo-Fi Nostalgia", "Texture",   "Psych Grain warm cassette rolloff | Intimate dusty mids", 5, 0,  76, 56, 52, 76, 58, 48, 5, 0.08f, 0.18f, 0.14f, -0.06f, 2 },
+        { "Molten Tube Drive",  "12AX7 Warmth",    "Texture",   "Rich asymmetric Tube triode harmonics | Bold chest glow", 9, 0,  74, 84, 74, 76, 44, 46, 0, 0.00f, 0.00f, 0.14f,  0.00f, 4 },
+        { "Cyberpunk 2093 Vox", "Chrome Dystopia", "Texture",   "Chrome Fuzz + deep formant shift | Sci-fi vocal armor",   1, 0,  94, 88, 76, 64, 72, 96, 4, 0.24f, 0.22f, 0.30f, -0.22f, 2 },
+        { "Ethereal Ghost Silk","Floating Halo",   "Texture",   "Velvet Silk + airy shimmer cloud | Dreamy ethereal mist", 9, 2,  86, 54, 92, 52, 86, 66, 3, 0.16f, 0.22f, 0.44f,  0.06f, 0 }
     };
 
     for (const auto& r : kArtistRecipes)
@@ -615,7 +674,33 @@ void PresetManager::buildFactoryGrimoire()
 
     addPreset("Rap Hook Thickener", "Punchy Double", "Double", "Clean tight rap hook reinforcement | Zero wash | Big width", VocalCategory::Double, 1, 0, {
         { "macro_style", 64 }, { "macro_intensity", 86 }, { "macro_air", 76 }, { "macro_body", 64 }, { "macro_space", 26 }, { "macro_tune", 42 },
-        { "dbl_on", 1.0f }, { "dbl_mix", 0.74f }, { "dbl_detune", 0.28f }, { "comp_amount", 0.82f }, { "rev_mix", 0.16f }
+        { "dbl_on", 1.0f }, { "dbl_mix", 0.74f }, { "dbl_detune", 0.28f }, { "comp_amount", 0.65f }, { "rev_mix", 0.14f }
+    });
+
+    addPreset("Yaddi Boat Ad-Lib", "Concrete Throw", "Ad-Lib", "Psych Grain tape flutter | Sweeping stereo pan | 1/8D echo", VocalCategory::Adlib, 7, 0, {
+        { "macro_style", 88 }, { "macro_intensity", 74 }, { "macro_air", 78 }, { "macro_body", 44 }, { "macro_space", 82 }, { "macro_tune", 92 },
+        { "sat_mode", 5.0f }, { "sat_drive", 0.44f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.34f }, { "adlib_pan_depth", 0.70f }, { "adlib_pan_rate", 0.75f },
+        { "delay_mix", 0.44f }, { "delay_fb", 0.54f }, { "delay_div", 2.0f }, { "rev_mix", 0.44f }, { "rev_decay", 0.78f }
+    });
+
+    addPreset("Future Monster Ad-Lib", "Sensational Echo", "Ad-Lib", "Chrome Fuzz dark grit | Hard tune | Dotted-eighth ping-pong", VocalCategory::Adlib, 2, 0, {
+        { "macro_style", 86 }, { "macro_intensity", 86 }, { "macro_air", 66 }, { "macro_body", 54 }, { "macro_space", 76 }, { "macro_tune", 97 },
+        { "sat_mode", 4.0f }, { "sat_drive", 0.52f }, { "adlib_on", 1.0f }, { "adlib_radio", 0.48f }, { "delay_mix", 0.46f }, { "delay_div", 2.0f }, { "rev_mix", 0.42f }
+    });
+
+    addPreset("Yeat Twizzy Double", "Rage Layer Wall", "Double", "Chrome Fuzz wide rage stack | Hard 0ms tune | Huge width", VocalCategory::Double, 0, 0, {
+        { "macro_style", 92 }, { "macro_intensity", 88 }, { "macro_air", 80 }, { "macro_body", 58 }, { "macro_space", 54 }, { "macro_tune", 97 },
+        { "sat_mode", 4.0f }, { "sat_drive", 0.48f }, { "tune_formant", -0.10f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.84f }, { "dbl_detune", 0.42f }, { "stereo_width", 1.55f }
+    });
+
+    addPreset("Future Pluto Double", "Trap Chorus Stack", "Double", "Thick low-mid Future hook layer | Chrome Fuzz | Wide stereo", VocalCategory::Double, 2, 0, {
+        { "macro_style", 80 }, { "macro_intensity", 82 }, { "macro_air", 70 }, { "macro_body", 72 }, { "macro_space", 52 }, { "macro_tune", 95 },
+        { "sat_mode", 4.0f }, { "sat_drive", 0.42f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.80f }, { "dbl_detune", 0.36f }, { "rev_mix", 0.30f }
+    });
+
+    addPreset("Yaddi Psych Double", "Analog Mist Stack", "Double", "Psych Grain tape warble stereo double | Dreamy chorus width", VocalCategory::Double, 7, 0, {
+        { "macro_style", 86 }, { "macro_intensity", 64 }, { "macro_air", 78 }, { "macro_body", 60 }, { "macro_space", 72 }, { "macro_tune", 86 },
+        { "sat_mode", 5.0f }, { "sat_drive", 0.42f }, { "dbl_on", 1.0f }, { "dbl_mix", 0.82f }, { "chorus_on", 1.0f }, { "chorus_mix", 0.34f }, { "rev_mix", 0.38f }
     });
 }
 
@@ -635,8 +720,13 @@ int PresetManager::findPresetIndexById(const juce::String& id) const
 
 int PresetManager::findBestMatchByArtist(const juce::String& query) const
 {
-    const juce::String q = query.trim().toLowerCase();
+    juce::String q = query.trim().toLowerCase();
     if (q.isEmpty()) return -1;
+
+    // Smart artist nickname / alias mapping
+    if (q == "yaddi" || q == "yachty" || q == "lil boat") q = "yaddi";
+    else if (q == "pluto")  q = "future";
+    else if (q == "twizzy") q = "yeat";
 
     const bool wantsAdlib  = q.contains("ad-lib") || q.contains("adlib");
     const bool wantsDouble = q.contains("double") || q.contains("stack") || q.contains("choir");

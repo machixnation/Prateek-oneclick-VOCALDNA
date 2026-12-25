@@ -273,39 +273,65 @@ private:
 };
 
 // =============================================================================
-// 6. ANTI-DERIVATIVE ANTI-ALIASED (ADAA) ANALOG SATURATION & SILKY EXCITER
-//    - ZERO zero-stuffing mirror noise! ZERO Nyquist fizz!
-//    - Uses exact 1st-order ADAA of tanh(x): F(x) = ln(cosh(x)) so even bright
-//      vocals get velvety analog warmth with zero digital aliasing!
+// 6. ANTI-DERIVATIVE ANTI-ALIASED (ADAA) SATURATION & UNIQUE VOCAL TEXTURE ENGINE
+//    - 6 Boutique Voicings:
+//      0: Tube        - Warm 12AX7 asymmetric triode glow
+//      1: Tape        - Smooth 15-IPS Studer tape warmth & HF polish
+//      2: Arcane      - Asymmetric harmonic richness + crisp 7.5 kHz air sheen
+//      3: Velvet Silk - Psychoacoustic even-harmonic upper-mid/air velvet sheen
+//      4: Chrome Fuzz - Band-limited mid-forward rage/trap chrome grit (Yeat/Future)
+//      5: Psych Grain - Analog tape micro-flutter + warm psychedelic mid bloom (Yaddi)
+//    - ZERO zero-stuffing mirror noise! ZERO noise floor on silence!
 // =============================================================================
 class AlchemicalSaturation
 {
 public:
-    enum class Mode : int { Tube = 0, Tape = 1, Arcane = 2 };
+    enum class Mode : int
+    {
+        Tube = 0,
+        Tape = 1,
+        Arcane = 2,
+        VelvetSilk = 3,
+        ChromeFuzz = 4,
+        PsychGrain = 5
+    };
 
     void prepare(double sampleRate)
     {
         sr = std::max(8000.0, sampleRate);
-        reset();
+        const int flutterBufSamples = static_cast<int>(sr * 0.015) + 32;
         for (int c = 0; c < 2; ++c)
         {
+            flutterDelay[c].prepare(flutterBufSamples);
             dcBlock[c].setCoefficients(BiquadFilter::Type::HighPass, sr, 20.0f, 0.7071f);
             airExciteBp[c].setCoefficients(BiquadFilter::Type::BandPass, sr, 7500.0f, 0.75f);
             tapeHeadBump[c].setCoefficients(BiquadFilter::Type::Peak, sr, 135.0f, 0.85f, 1.1f);
             tapeSoftLpf[c].setCoefficients(BiquadFilter::Type::LowPass, sr, 15500.0f, 0.65f);
+            silkShelf[c].setCoefficients(BiquadFilter::Type::HighShelf, sr, 5200.0f, 0.65f, 2.4f);
+            chromeMidBp[c].setCoefficients(BiquadFilter::Type::BandPass, sr, 1450.0f, 0.85f);
+            psychMidPeak[c].setCoefficients(BiquadFilter::Type::Peak, sr, 720.0f, 0.90f, 2.2f);
+            psychLpf[c].setCoefficients(BiquadFilter::Type::LowPass, sr, 9800.0f, 0.70f);
         }
+        reset();
     }
 
     void reset() noexcept
     {
+        lfoPhase1 = 0.0f;
+        lfoPhase2 = 0.37f;
         for (int c = 0; c < 2; ++c)
         {
             prevX[c] = 0.0f;
             prevF[c] = 0.0f;
+            flutterDelay[c].clear();
             dcBlock[c].reset();
             airExciteBp[c].reset();
             tapeHeadBump[c].reset();
             tapeSoftLpf[c].reset();
+            silkShelf[c].reset();
+            chromeMidBp[c].reset();
+            psychMidPeak[c].reset();
+            psychLpf[c].reset();
         }
     }
 
@@ -315,13 +341,18 @@ public:
 
         const float d = clampf(drive, 0.0f, 1.0f);
         const float w = clampf(warmth, 0.0f, 1.0f);
-        // Musical vocal drive range (1.0x to 3.2x -> warm harmonic richness, never harsh distortion!)
-        const float preGain = 1.0f + d * 2.2f;
-        const float invGain = 1.0f / (1.0f + d * 1.15f);
+        // Musical vocal drive range (1.0x to 3.4x -> rich harmonics, zero harsh fizz!)
+        const float preGain = 1.0f + d * 2.35f;
+        const float invGain = 1.0f / (1.0f + d * 1.18f);
+
+        // Advance organic dual-rate flutter LFOs for Psych Grain analog warble
+        lfoPhase1 += static_cast<float>(0.85 / sr);
+        if (lfoPhase1 >= 1.0f) lfoPhase1 -= 1.0f;
+        lfoPhase2 += static_cast<float>(2.90 / sr);
+        if (lfoPhase2 >= 1.0f) lfoPhase2 -= 1.0f;
 
         auto adaaTanh = [&](float x, int ch) noexcept -> float
         {
-            // Antiderivative of tanh(x) is log(cosh(x)) = |x| + log(0.5 * (1 + exp(-2|x|)))
             const float ax = std::abs(x);
             const float Fx = ax + std::log(0.5f * (1.0f + std::exp(-2.0f * ax)));
             const float dx = x - prevX[ch];
@@ -341,9 +372,10 @@ public:
             float y = x;
             if (mode == Mode::Tube)
             {
-                // Warm 12AX7 asymmetric triode with ADAA anti-aliasing
-                const float bias = 0.14f * w * d;
-                y = (adaaTanh(x * preGain + bias, ch) - std::tanh(bias)) * invGain * 1.08f;
+                // Warm 12AX7 asymmetric triode with ADAA anti-aliasing (exact 0.0 on silence!)
+                const float u = x * preGain;
+                const float evenHarm = (0.14f * w * d) * (u * u) / (1.0f + u * u);
+                y = (adaaTanh(u, ch) + evenHarm) * invGain * 1.08f;
                 y = dcBlock[ch].process(y);
             }
             else if (mode == Mode::Tape)
@@ -353,16 +385,52 @@ public:
                 const float bumped = tapeHeadBump[ch].process(y);
                 y = tapeSoftLpf[ch].process(bumped) * (0.30f + 0.45f * w) + y * (0.70f - 0.45f * w);
             }
-            else // Mode::Arcane (Velvet ADAA core + ultra-clean gentle air sheen)
+            else if (mode == Mode::Arcane)
             {
+                // Velvet ADAA core + ultra-clean gentle 7.5 kHz presence sheen
                 const float core = adaaTanh(x * preGain * 0.88f, ch) * invGain;
                 const float airBand = airExciteBp[ch].process(x);
                 const float sheen = std::tanh(airBand * (1.4f + d * 1.8f)) * (0.12f * d);
                 y = core + sheen;
             }
+            else if (mode == Mode::VelvetSilk)
+            {
+                // Glossy Pop/R&B Velvet Silk: smooth even-order warmth + airy silk harmonic sheen
+                const float u = x * (1.0f + d * 1.55f);
+                const float evenSilk = (0.11f * (0.4f + w * 0.6f) * d) * (u * u) / (1.0f + u * u);
+                const float warmCore = (adaaTanh(u, ch) + evenSilk) / (1.0f + d * 0.80f);
+                const float airBand = airExciteBp[ch].process(x);
+                const float silkGlow = std::tanh(airBand * (1.8f + d * 2.2f)) * (0.17f * d);
+                y = dcBlock[ch].process(silkShelf[ch].process(warmCore) * 0.55f + warmCore * 0.45f + silkGlow);
+            }
+            else if (mode == Mode::ChromeFuzz)
+            {
+                // Yeat / Future / Rage Chrome Grit: tight chest core + band-limited transistor bite
+                const float tightCore = adaaTanh(x * (1.0f + d * 2.8f), ch) / (1.0f + d * 1.35f);
+                const float midBand = chromeMidBp[ch].process(x);
+                const float grit = std::tanh(midBand * (2.6f + d * 4.2f)) * (0.28f * d + 0.08f * (1.0f - w));
+                y = dcBlock[ch].process(tightCore * 0.92f + grit);
+            }
+            else // Mode::PsychGrain (Yaddi / Lil Yachty / Psychedelic Analog Tape Texture)
+            {
+                // Push dry vocal into subtle zero-noise stereo flutter delay (1.6ms +- 0.45ms)
+                flutterDelay[ch].push(x);
+                const float phaseOffset = (ch == 0) ? 0.0f : 0.27f;
+                const float mod = std::sin(kTwoPi * (lfoPhase1 + phaseOffset)) * 0.72f
+                                + std::sin(kTwoPi * (lfoPhase2 + phaseOffset * 1.7f)) * 0.28f;
+                const float delayMs = 1.65f + mod * (0.18f + d * 0.42f);
+                const float warbled = flutterDelay[ch].readCubic(delayMs * static_cast<float>(sr) * 0.001f);
+
+                const float u = warbled * (1.0f + d * 2.1f);
+                const float evenWarm = (0.15f * d) * (u * u) / (1.0f + u * u);
+                const float sat = (adaaTanh(u, ch) + evenWarm) / (1.0f + d * 1.05f);
+                const float warmMid = psychMidPeak[ch].process(sat);
+                const float tapeDark = psychLpf[ch].process(warmMid);
+                y = dcBlock[ch].process(tapeDark * (0.45f + 0.35f * w) + warmMid * (0.55f - 0.35f * w));
+            }
 
             // Smooth parallel blend keeps dry vocal articulation crystal clear
-            const float blend = clampf(0.20f + d * 0.65f, 0.0f, 0.85f);
+            const float blend = clampf(0.22f + d * 0.66f, 0.0f, 0.88f);
             return x + (y - x) * blend;
         };
 
@@ -372,9 +440,13 @@ public:
 
 private:
     double sr = 44100.0;
+    float lfoPhase1 = 0.0f;
+    float lfoPhase2 = 0.37f;
     float prevX[2] { 0.0f, 0.0f };
     float prevF[2] { 0.0f, 0.0f };
+    RingDelayLine flutterDelay[2];
     BiquadFilter dcBlock[2], airExciteBp[2], tapeHeadBump[2], tapeSoftLpf[2];
+    BiquadFilter silkShelf[2], chromeMidBp[2], psychMidPeak[2], psychLpf[2];
 };
 
 } // namespace VocalAlchemyDSP
