@@ -559,7 +559,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::PresetBrowserModal::paint(juce::Gr
 
     g.setColour(AlchemyTheme::textMuted());
     g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-    g.drawText("VOCALDNA PRESET LIBRARY  (" + juce::String(static_cast<int>(filteredIndices.size())) + ")",
+    g.drawText("Prateek oneclick VOXDNA  |  PRESETS (" + juce::String(static_cast<int>(filteredIndices.size())) + ")",
                card.reduced(22.0f, 16.0f).removeFromTop(20.0f), juce::Justification::centredLeft);
 }
 
@@ -1190,35 +1190,109 @@ void PrateekVocalAlchemyAudioProcessorEditor::drawTopPillBar(juce::Graphics& g, 
         g.drawHorizontalLine(static_cast<int>(bar.getY() + 1.0f), bar.getX() + 26.0f, bar.getRight() - 26.0f);
     }
 
-    // Left luminous crest emblem
-    const float cx = bar.getX() + 22.0f;
+    // ---- HERO BRAND BADGE: "Prateek  [oneclick]  VOXDNA" ----
     const float cy = bar.getCentreY();
-    g.setColour(AlchemyTheme::auroraTeal());
-    g.drawEllipse(cx - 8.5f, cy - 8.5f, 17.0f, 17.0f, 1.3f);
-    juce::Path tri;
-    tri.startNewSubPath(cx, cy - 5.8f);
-    tri.lineTo(cx + 5.2f, cy + 4.4f);
-    tri.lineTo(cx - 5.2f, cy + 4.4f);
-    tri.closeSubPath();
-    g.setColour(AlchemyTheme::auroraGold());
-    g.strokePath(tri, juce::PathStrokeType(1.25f));
-    g.setColour(AlchemyTheme::auroraViolet());
-    g.fillEllipse(cx - 1.8f, cy - 0.5f, 3.6f, 3.6f);
+    auto badge = juce::Rectangle<float>(bar.getX() + 5.0f, bar.getY() + 4.0f, 268.0f, bar.getHeight() - 8.0f);
+    const float badgeR = badge.getHeight() * 0.5f;
 
-    // Refined multi-tone brand wordmark: "Prateek  oneclick  VOCALDNA"
-    const int bx = static_cast<int>(bar.getX() + 38.0f);
-    const int by = static_cast<int>(bar.getY());
-    const int bh = static_cast<int>(bar.getHeight());
-    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
-    g.setColour(AlchemyTheme::textMuted());
-    g.drawText("Prateek", bx, by, 50, bh, juce::Justification::centredLeft);
-    g.setColour(AlchemyTheme::auroraTeal());
-    g.drawText("oneclick", bx + 49, by, 54, bh, juce::Justification::centredLeft);
-    g.setColour(AlchemyTheme::textPrimary());
-    g.drawText("VOCALDNA", bx + 105, by, 78, bh, juce::Justification::centredLeft);
+    // Soft outer luminous aurora glow behind the badge
+    if (!AlchemyTheme::lightMode)
+    {
+        juce::ColourGradient badgeGlow(AlchemyTheme::auroraTeal().withAlpha(0.26f), badge.getCentreX(), badge.getCentreY(),
+                                       juce::Colours::transparentBlack, badge.getRight() + 18.0f, badge.getCentreY(), true);
+        g.setGradientFill(badgeGlow);
+        g.fillRoundedRectangle(badge.expanded(6.0f, 3.0f), badgeR + 4.0f);
+    }
+
+    // Luxury high-contrast obsidian-aurora badge surface (pops cleanly in both Dark & Light modes!)
+    {
+        juce::ColourGradient plaqueGrad(juce::Colour(0xFF102433), badge.getX(), badge.getY(),
+                                        juce::Colour(0xFF1B1633), badge.getRight(), badge.getBottom(), false);
+        plaqueGrad.addColour(0.55, juce::Colour(0xFF0E1728));
+        g.setGradientFill(plaqueGrad);
+        g.fillRoundedRectangle(badge, badgeR);
+
+        // Luminous gradient border (Teal -> Gold -> Violet)
+        juce::ColourGradient borderGrad(juce::Colour(0xFF5EEAD4), badge.getX(), badge.getY(),
+                                        juce::Colour(0xFFF5C26B), badge.getRight(), badge.getBottom(), false);
+        borderGrad.addColour(0.5, juce::Colour(0xFFA78BFA));
+        g.setGradientFill(borderGrad);
+        g.drawRoundedRectangle(badge.reduced(0.5f), badgeR, 1.5f);
+    }
+
+    // Glowing Crest Emblem inside badge
+    const float cx = badge.getX() + 20.0f;
+    {
+        juce::ColourGradient crestAura(juce::Colour(0x665EEAD4), cx, cy,
+                                       juce::Colours::transparentBlack, cx + 15.0f, cy, true);
+        g.setGradientFill(crestAura);
+        g.fillEllipse(cx - 14.0f, cy - 14.0f, 28.0f, 28.0f);
+
+        g.setColour(juce::Colour(0xFF5EEAD4));
+        g.drawEllipse(cx - 9.5f, cy - 9.5f, 19.0f, 19.0f, 1.5f);
+        juce::Path tri;
+        tri.startNewSubPath(cx, cy - 6.6f);
+        tri.lineTo(cx + 6.0f, cy + 5.0f);
+        tri.lineTo(cx - 6.0f, cy + 5.0f);
+        tri.closeSubPath();
+        g.setColour(juce::Colour(0xFFF5C26B));
+        g.strokePath(tri, juce::PathStrokeType(1.45f));
+        g.setColour(juce::Colours::white);
+        g.fillEllipse(cx - 2.0f, cy - 0.5f, 4.0f, 4.0f);
+    }
+
+    // 1) "Prateek" — Crisp Bold Bright Platinum
+    const float tx = badge.getX() + 36.0f;
+    g.setFont(juce::Font(juce::FontOptions(15.0f, juce::Font::bold)));
+    g.setColour(juce::Colour(0xFFF8FAFC));
+    g.drawText("Prateek", static_cast<int>(tx), static_cast<int>(badge.getY()), 62, static_cast<int>(badge.getHeight()), juce::Justification::centredLeft);
+
+    // 2) "oneclick" — Electric Aurora Teal Capsule Pill
+    auto ocPill = juce::Rectangle<float>(tx + 61.0f, cy - 10.5f, 66.0f, 21.0f);
+    {
+        juce::ColourGradient ocGrad(juce::Colour(0xFF5EEAD4), ocPill.getX(), ocPill.getY(),
+                                    juce::Colour(0xFF2DD4BF), ocPill.getRight(), ocPill.getBottom(), false);
+        g.setGradientFill(ocGrad);
+        g.fillRoundedRectangle(ocPill, 10.5f);
+        g.setColour(juce::Colour(0xFF06131C));
+        g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+        g.drawText("oneclick", ocPill, juce::Justification::centred);
+    }
+
+    // 3) "VOXDNA" — EXTRA-BOLD Radiant Metallic Gold -> White -> Cyan Vector Path with Glow!
+    {
+        const float vx = ocPill.getRight() + 7.0f;
+        const juce::Font voxFont(juce::FontOptions(21.0f, juce::Font::bold));
+        juce::GlyphArrangement ga;
+        ga.addLineOfText(voxFont, "VOXDNA", vx, cy + 7.2f);
+        juce::Path voxPath;
+        ga.createPath(voxPath);
+
+        // Soft glowing outer halo behind VOXDNA
+        g.setColour(juce::Colour(0x5CF5C26B));
+        g.strokePath(voxPath, juce::PathStrokeType(3.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0x485EEAD4));
+        g.strokePath(voxPath, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        // High-contrast metallic gold -> pure white -> aurora teal gradient fill
+        auto voxBounds = voxPath.getBounds();
+        juce::ColourGradient voxGrad(juce::Colour(0xFFFFDF8E), voxBounds.getX(), voxBounds.getY(),
+                                     juce::Colour(0xFF5EEAD4), voxBounds.getRight(), voxBounds.getBottom(), false);
+        voxGrad.addColour(0.45, juce::Colours::white);
+        voxGrad.addColour(0.75, juce::Colour(0xFFF5C26B));
+        g.setGradientFill(voxGrad);
+        g.fillPath(voxPath);
+
+        // Crisp luminous accent bar beneath VOXDNA
+        auto uBar = juce::Rectangle<float>(voxBounds.getX(), voxBounds.getBottom() + 2.0f, voxBounds.getWidth(), 1.9f);
+        juce::ColourGradient uGrad(juce::Colour(0xFFF5C26B), uBar.getX(), uBar.getY(),
+                                   juce::Colour(0xFF5EEAD4), uBar.getRight(), uBar.getY(), false);
+        g.setGradientFill(uGrad);
+        g.fillRoundedRectangle(uBar, 0.95f);
+    }
 
     // Dynamically spaced 18-Segment Fine Level Meter (guaranteed zero overlap with right controls!)
-    const float meterLeft = bar.getX() + 234.0f;
+    const float meterLeft = badge.getRight() + 14.0f;
     const float meterRight = static_cast<float>(keyRootBox.getX()) - 14.0f;
     const float availW = meterRight - meterLeft;
     if (availW >= 48.0f)
@@ -1638,7 +1712,7 @@ void PrateekVocalAlchemyAudioProcessorEditor::paint(juce::Graphics& g)
     }
 
     // 2. Floating Top Pill Bar
-    drawTopPillBar(g, juce::Rectangle<float>(18.0f, 14.0f, b.getWidth() - 36.0f, 44.0f));
+    drawTopPillBar(g, juce::Rectangle<float>(18.0f, 12.0f, b.getWidth() - 36.0f, 48.0f));
 
     if (!isAdvancedMode)
     {

@@ -203,7 +203,7 @@ private:
 
     // Bottom A/B Bar (DRY VOCAL | WITH oneclick VOCALDNA)
     juce::TextButton dryVocalBtn { juce::String::fromUTF8("DRY VOCAL  \xc2\xb7  raw signal") };
-    juce::TextButton wetAlchemyBtn { juce::String::fromUTF8("WITH oneclick VOCALDNA  \xc2\xb7  active chain") };
+    juce::TextButton wetAlchemyBtn { juce::String::fromUTF8("WITH oneclick VOXDNA  \xc2\xb7  active chain") };
 
     // Analyze Modal Cancel button
     juce::TextButton cancelAnalyzeBtn { "Cancel" };
