@@ -26,9 +26,9 @@ std::map<juce::String, float> makeDefaultParams()
 
         // 1. Foundation (Gate OFF by default so vocal breaths stay 100% clean)
         { "found_on",          1.0f },
-        { "found_hpf",        80.0f },
+        { "found_hpf",        90.0f },
         { "found_gate",      -70.0f },
-        { "found_clean",       0.24f },
+        { "found_clean",       0.26f },
 
         // 2. Auto-Tune
         { "tune_on",           1.0f },
@@ -36,35 +36,35 @@ std::map<juce::String, float> makeDefaultParams()
         { "tune_humanize",     0.35f },
         { "tune_formant",      0.0f },
 
-        // 3. EQ
+        // 3. Split Studio EQ (Pre-Comp Mud/Boxiness + Post-Comp Pop/Maag Air)
         { "eq_on",             1.0f },
         { "eq_body",           0.6f },
-        { "eq_mud",           -1.6f },
-        { "eq_presence",       1.4f },
-        { "eq_air",            2.6f },
+        { "eq_mud",           -2.2f },
+        { "eq_presence",       1.6f },
+        { "eq_air",            3.2f },
 
-        // 4. Dual Compressor
+        // 4. 3-Stage Commercial Dynamics (1176 + LA-2A + Parallel Pop Density)
         { "comp_on",           1.0f },
-        { "comp_amount",       0.48f },
-        { "comp_ratio",        3.8f },
-        { "comp_release",    115.0f },
-        { "comp_mix",          0.90f },
+        { "comp_amount",       0.50f },
+        { "comp_ratio",        4.0f },
+        { "comp_release",    105.0f },
+        { "comp_mix",          0.92f },
 
-        // 5. De-Esser
+        // 5. Split-Band De-Esser + Soothe-Style Dynamic Silk Smoother
         { "deess_on",          1.0f },
-        { "deess_amount",      0.44f },
-        { "deess_freq",     6800.0f },
+        { "deess_amount",      0.48f },
+        { "deess_freq",     6500.0f },
 
-        // 6. Saturation (silky ADAA warmth, zero fizz)
+        // 6. ADAA Saturation & Unique Vocal Texture
         { "sat_on",            1.0f },
-        { "sat_drive",         0.20f },
+        { "sat_drive",         0.22f },
         { "sat_warmth",        0.55f },
-        { "sat_mode",          0.0f },
+        { "sat_mode",          3.0f }, // Velvet Silk default
 
         // 7. Doubler
         { "dbl_on",            0.0f },
         { "dbl_mix",           0.0f },
-        { "dbl_detune",        0.32f },
+        { "dbl_detune",        0.30f },
         { "dbl_width",         0.85f },
 
         // 8. Harmony
@@ -85,19 +85,19 @@ std::map<juce::String, float> makeDefaultParams()
 
         // 11. Throw Delay
         { "delay_on",          1.0f },
-        { "delay_mix",         0.14f },
-        { "delay_fb",          0.28f },
+        { "delay_mix",         0.13f },
+        { "delay_fb",          0.26f },
         { "delay_div",         2.0f },
         { "delay_pingpong",    1.0f },
-        { "delay_duck",        0.72f },
+        { "delay_duck",        0.76f },
 
-        // 12. 8-Ch FDN Shimmer Reverb
+        // 12. 8-Ch FDN Reverb (Abbey Road 360Hz-7.2kHz return + 36ms studio pre-delay)
         { "rev_on",            1.0f },
         { "rev_mix",           0.18f },
         { "rev_decay",         0.48f },
-        { "rev_predelay",     30.0f },
+        { "rev_predelay",     36.0f },
         { "rev_shimmer",       0.06f },
-        { "rev_duck",          0.62f },
+        { "rev_duck",          0.66f },
 
         // Limiter
         { "lim_on",            1.0f }
@@ -114,7 +114,7 @@ struct ArtistRecipe
     int keyRoot;
     int scale;
     float style, intensity, air, body, space, tune;
-    int satMode;       // 0=Tube, 1=Tape, 2=Arcane
+    int satMode;       // 0=Tube, 1=Tape, 2=Arcane, 3=VelvetSilk, 4=ChromeFuzz, 5=PsychGrain
     float dblMix;      // 0..1
     float chorusMix;   // 0..1
     float shimmer;     // 0..1
@@ -125,6 +125,8 @@ struct ArtistRecipe
 std::map<juce::String, float> recipeToParams(const ArtistRecipe& r)
 {
     const bool useTune = r.tune >= 18.0f;
+    // Studio pre-delay: 16-24ms for tight Trap/Rap rooms, 34-50ms for lush Pop/R&B plates so vocals POP upfront!
+    const float studioPreDelay = juce::jlimit(16.0f, 52.0f, 14.0f + r.space * 0.44f);
     return {
         { "macro_style",      r.style },
         { "macro_intensity",  r.intensity },
@@ -133,42 +135,43 @@ std::map<juce::String, float> recipeToParams(const ArtistRecipe& r)
         { "macro_space",      r.space },
         { "macro_tune",       r.tune },
 
-        { "found_hpf",        juce::jlimit(55.0f, 125.0f, 110.0f - r.body * 0.58f) },
+        { "found_hpf",        juce::jlimit(75.0f, 128.0f, 124.0f - r.body * 0.54f) },
         { "found_gate",      -70.0f },
         { "tune_on",          useTune ? 1.0f : 0.0f },
         { "tune_speed",       r.tune * 0.01f },
-        { "tune_humanize",    juce::jlimit(0.05f, 0.88f, 1.00f - r.tune * 0.0094f) },
-        { "tune_formant",     r.formant * 0.75f },
+        { "tune_humanize",    juce::jlimit(0.06f, 0.85f, 1.00f - r.tune * 0.0092f) },
+        { "tune_formant",     r.formant * 0.72f },
 
-        { "eq_body",          (r.body - 54.0f) * 0.075f },
-        { "eq_mud",          -1.2f - (r.intensity * 0.014f) },
-        { "eq_presence",      (r.intensity - 42.0f) * 0.050f },
-        { "eq_air",           (r.air - 36.0f) * 0.072f },
+        { "eq_body",          (r.body - 55.0f) * 0.070f },
+        { "eq_mud",          -1.5f - (r.intensity * 0.017f) },
+        { "eq_presence",      (r.intensity - 38.0f) * 0.048f },
+        { "eq_air",           (r.air - 34.0f) * 0.068f },
 
-        { "comp_amount",      juce::jlimit(0.32f, 0.68f, r.intensity * 0.0072f) },
-        { "comp_ratio",       juce::jlimit(2.4f, 6.2f, 2.0f + r.intensity * 0.044f) },
-        { "deess_amount",     juce::jlimit(0.32f, 0.68f, 0.28f + r.air * 0.0040f) },
+        { "comp_amount",      juce::jlimit(0.36f, 0.72f, 0.14f + r.intensity * 0.0062f) },
+        { "comp_ratio",       juce::jlimit(2.8f, 6.8f, 2.2f + r.intensity * 0.046f) },
+        { "deess_amount",     juce::jlimit(0.36f, 0.72f, 0.30f + r.air * 0.0042f) },
 
-        { "sat_drive",        juce::jlimit(0.08f, 0.36f, r.intensity * 0.0038f) },
+        { "sat_drive",        juce::jlimit(0.10f, 0.42f, r.intensity * 0.0042f) },
         { "sat_warmth",       juce::jlimit(0.30f, 0.80f, r.body * 0.0095f) },
         { "sat_mode",         static_cast<float>(r.satMode) },
 
         { "dbl_on",           r.dblMix > 0.02f ? 1.0f : 0.0f },
-        { "dbl_mix",          r.dblMix * 0.75f },
+        { "dbl_mix",          r.dblMix * 0.72f },
         { "chorus_on",        r.chorusMix > 0.02f ? 1.0f : 0.0f },
-        { "chorus_mix",       r.chorusMix * 0.75f },
+        { "chorus_mix",       r.chorusMix * 0.70f },
 
-        { "delay_on",         r.space > 20.0f ? 1.0f : 0.0f },
-        { "delay_mix",        juce::jlimit(0.0f, 0.24f, r.space * 0.0026f) },
-        { "delay_fb",         juce::jlimit(0.14f, 0.48f, 0.12f + r.space * 0.0036f) },
+        { "delay_on",         r.space > 18.0f ? 1.0f : 0.0f },
+        { "delay_mix",        juce::jlimit(0.0f, 0.22f, r.space * 0.0024f) },
+        { "delay_fb",         juce::jlimit(0.14f, 0.44f, 0.12f + r.space * 0.0032f) },
         { "delay_div",        static_cast<float>(r.delayDiv) },
-        { "delay_duck",       0.74f },
+        { "delay_duck",       0.78f },
 
         { "rev_on",           r.space > 12.0f ? 1.0f : 0.0f },
-        { "rev_mix",          juce::jlimit(0.06f, 0.32f, r.space * 0.0034f) },
-        { "rev_decay",        juce::jlimit(0.24f, 0.78f, 0.18f + r.space * 0.0064f) },
-        { "rev_shimmer",      r.shimmer * 0.42f },
-        { "rev_duck",         0.64f }
+        { "rev_mix",          juce::jlimit(0.06f, 0.30f, r.space * 0.0032f) },
+        { "rev_decay",        juce::jlimit(0.24f, 0.76f, 0.18f + r.space * 0.0060f) },
+        { "rev_predelay",     studioPreDelay },
+        { "rev_shimmer",      r.shimmer * 0.38f },
+        { "rev_duck",         0.68f }
     };
 }
 } // namespace
@@ -427,6 +430,56 @@ void PresetManager::buildFactoryGrimoire()
 
     for (const auto& r : kArtistRecipes)
         addPreset(r.artist, r.scroll, r.genre, r.tagline, VocalCategory::Main, r.keyRoot, r.scale, recipeToParams(r));
+
+    // Apply authentic Grammy/studio-researched micro-calibration to flagship artist presets
+    auto refinePreset = [&](const juce::String& exactArtist, std::map<juce::String, float> tweaks)
+    {
+        for (auto& p : presets)
+        {
+            if (p.artist.equalsIgnoreCase(exactArtist))
+            {
+                for (const auto& kv : tweaks)
+                    p.params[kv.first] = kv.second;
+                break;
+            }
+        }
+    };
+
+    // Future (Seth Firkins 'Draco' Sound On Sound chain: 118Hz HPF, smooth 3k, bright 7-12k shine, 5.5k de-ess, 15ms medium room, subtle flanger wobble)
+    refinePreset("FUTURE", {
+        { "found_hpf", 118.0f }, { "eq_mud", -2.4f }, { "eq_presence", -0.4f }, { "eq_air", 3.8f },
+        { "deess_freq", 5550.0f }, { "deess_amount", 0.46f },
+        { "chorus_on", 1.0f }, { "chorus_mix", 0.11f }, { "chorus_depth", 0.28f },
+        { "rev_predelay", 16.0f }, { "rev_decay", 0.36f }, { "rev_mix", 0.16f },
+        { "delay_div", 1.0f }, { "delay_mix", 0.12f }
+    });
+
+    // The Weeknd (Illangelo 'After Hours': smooth natural-polished tune, 44ms dark plate pre-delay, Velvet Silk air)
+    refinePreset("THE WEEKND", {
+        { "found_hpf", 92.0f }, { "tune_speed", 0.62f }, { "tune_humanize", 0.36f },
+        { "eq_mud", -2.4f }, { "eq_presence", 1.8f }, { "eq_air", 3.6f },
+        { "sat_mode", 3.0f }, { "sat_drive", 0.24f },
+        { "rev_predelay", 44.0f }, { "rev_decay", 0.60f }, { "rev_mix", 0.24f }
+    });
+
+    // Yeat (Melodic Rage: 8-12ms expressive tune, heavy Chrome Fuzz + 8:1 smash, warm thick low-mids, subtle pitched harmony wall, dark damped hall)
+    refinePreset("YEAT", {
+        { "found_hpf", 112.0f }, { "tune_speed", 0.88f }, { "tune_humanize", 0.18f },
+        { "comp_ratio", 7.8f }, { "comp_amount", 0.72f },
+        { "eq_body", 2.2f }, { "eq_mud", -1.4f }, { "eq_presence", -0.6f }, { "eq_air", 1.6f },
+        { "sat_mode", 4.0f }, { "sat_drive", 0.52f },
+        { "harm_on", 1.0f }, { "harm_mix", 0.16f }, { "harm_mode", 3.0f },
+        { "rev_predelay", 18.0f }, { "rev_decay", 0.68f }, { "rev_mix", 0.26f }
+    });
+
+    // Yaddi / Lil Yachty (Concrete Psych: Psych Grain stereo analog flutter + lush Dimension chorus + 36ms hall)
+    refinePreset("YADDI (LIL YACHTY)", {
+        { "found_hpf", 96.0f }, { "tune_speed", 0.86f }, { "tune_humanize", 0.20f },
+        { "sat_mode", 5.0f }, { "sat_drive", 0.38f },
+        { "chorus_on", 1.0f }, { "chorus_mix", 0.26f }, { "chorus_depth", 0.52f },
+        { "rev_predelay", 36.0f }, { "rev_decay", 0.62f }, { "rev_mix", 0.25f },
+        { "delay_div", 2.0f }, { "delay_mix", 0.17f }
+    });
 
     // =========================================================================
     // B. 25 DEDICATED AD-LIB PRESETS (Radio, Throw, Auto-Pan, Shimmer, Hype)

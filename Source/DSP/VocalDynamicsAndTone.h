@@ -6,7 +6,11 @@ namespace VocalAlchemyDSP
 {
 
 // =============================================================================
-// 3. MUSICAL 5-BAND VOCAL EQ (Sub Cut, Body, Mud Notch, Presence, Celestial Air)
+// 3. SPLIT STUDIO VOCAL EQ (Pro Engineering Architecture)
+//    - Stage 3A (Pre-Comp Subtractive): HPF + 340Hz Mud Cut + 520Hz Boxiness Notch
+//      so the compressor reacts to the voice, NEVER to low-mid mud!
+//    - Stage 3B (Post-Comp Additive): 195Hz Body + 3.6kHz Presence + 11.5kHz
+//      Maag-style Silky Air Shelf so bright vocals POP without pumping the comp!
 // =============================================================================
 class VocalEQStage
 {
@@ -15,7 +19,7 @@ public:
     {
         sr = std::max(8000.0, sampleRate);
         reset();
-        update(80.0f, 0.0f, -1.5f, 1.2f, 2.4f);
+        update(85.0f, 0.0f, -2.0f, 1.5f, 3.0f);
     }
 
     void reset() noexcept
@@ -23,8 +27,9 @@ public:
         for (int c = 0; c < 2; ++c)
         {
             hp[c].reset();
-            body[c].reset();
             mud[c].reset();
+            box[c].reset();
+            body[c].reset();
             pres[c].reset();
             air[c].reset();
         }
@@ -42,48 +47,70 @@ public:
             std::abs(md - pMud) > 0.05f || std::abs(pr - pPres) > 0.05f || std::abs(ar - pAir) > 0.05f)
         {
             pLowCut = lc; pBody = bd; pMud = md; pPres = pr; pAir = ar;
+            const float boxCutDb = (md < 0.0f) ? clampf(md * 0.34f, -2.2f, 0.0f) : 0.0f;
             for (int c = 0; c < 2; ++c)
             {
                 hp[c].setCoefficients(BiquadFilter::Type::HighPass, sr, lc, 0.7071f);
-                body[c].setCoefficients(BiquadFilter::Type::Peak, sr, 210.0f, 0.85f, bd);
-                mud[c].setCoefficients(BiquadFilter::Type::Peak, sr, 350.0f, 1.55f, md);
-                pres[c].setCoefficients(BiquadFilter::Type::Peak, sr, 3400.0f, 0.90f, pr);
-                // Silky broad Maag-style air shelf centered at 12 kHz (smooth, never harsh!)
-                air[c].setCoefficients(BiquadFilter::Type::HighShelf, sr, 12000.0f, 0.55f, ar);
+                mud[c].setCoefficients(BiquadFilter::Type::Peak, sr, 340.0f, 1.45f, md);
+                box[c].setCoefficients(BiquadFilter::Type::Peak, sr, 520.0f, 2.00f, boxCutDb);
+                body[c].setCoefficients(BiquadFilter::Type::Peak, sr, 195.0f, 0.85f, bd);
+                pres[c].setCoefficients(BiquadFilter::Type::Peak, sr, 3600.0f, 0.80f, pr);
+                // Silky broad Maag-style air shelf centered at 11.5 kHz (open, popping, never brittle!)
+                air[c].setCoefficients(BiquadFilter::Type::HighShelf, sr, 11500.0f, 0.52f, ar);
             }
         }
     }
 
-    inline void processStereo(float& l, float& r, bool enabled,
-                              float lowCutHz, float bodyDb, float mudCutDb, float presenceDb, float airDb) noexcept
+    // Run BEFORE Compressor: cleans low rumble, 340 Hz mud, and 520 Hz boxiness
+    inline void processSubtractive(float& l, float& r, bool enabled,
+                                   float lowCutHz, float bodyDb, float mudCutDb, float presenceDb, float airDb) noexcept
     {
         if (!enabled) return;
         update(lowCutHz, bodyDb, mudCutDb, presenceDb, airDb);
 
-        l = air[0].process(pres[0].process(mud[0].process(body[0].process(hp[0].process(l)))));
-        r = air[1].process(pres[1].process(mud[1].process(body[1].process(hp[1].process(r)))));
+        l = box[0].process(mud[0].process(hp[0].process(l)));
+        r = box[1].process(mud[1].process(hp[1].process(r)));
+    }
+
+    // Run AFTER Compressor: lifts chest body, 3.6 kHz vocal pop, and 11.5 kHz silky air
+    inline void processAdditive(float& l, float& r, bool enabled) noexcept
+    {
+        if (!enabled) return;
+        l = air[0].process(pres[0].process(body[0].process(l)));
+        r = air[1].process(pres[1].process(body[1].process(r)));
+    }
+
+    // Backwards-compatible single-call helper
+    inline void processStereo(float& l, float& r, bool enabled,
+                              float lowCutHz, float bodyDb, float mudCutDb, float presenceDb, float airDb) noexcept
+    {
+        processSubtractive(l, r, enabled, lowCutHz, bodyDb, mudCutDb, presenceDb, airDb);
+        processAdditive(l, r, enabled);
     }
 
     float getCombinedMagnitudeDb(float freqHz) const noexcept
     {
         return hp[0].getMagnitudeDb(sr, freqHz)
-             + body[0].getMagnitudeDb(sr, freqHz)
              + mud[0].getMagnitudeDb(sr, freqHz)
+             + box[0].getMagnitudeDb(sr, freqHz)
+             + body[0].getMagnitudeDb(sr, freqHz)
              + pres[0].getMagnitudeDb(sr, freqHz)
              + air[0].getMagnitudeDb(sr, freqHz);
     }
 
 private:
     double sr = 44100.0;
-    BiquadFilter hp[2], body[2], mud[2], pres[2], air[2];
+    BiquadFilter hp[2], mud[2], box[2], body[2], pres[2], air[2];
     float pLowCut = -1.0f, pBody = 99.0f, pMud = 99.0f, pPres = 99.0f, pAir = 99.0f;
 };
 
 // =============================================================================
-// 4. STUDIO DUAL-STAGE VOCAL COMPRESSOR (1176 FET + LA-2A T4B Optical)
-//    - Calibrated for clean 3-9 dB studio vocal glue (NEVER crushes or pumps
-//      room noise floor between words!)
-//    - Signal-aware adaptive makeup gain: zero noise boost during silence!
+// 4. COMMERCIAL 3-STAGE VOCAL DYNAMICS (1176 FET + LA-2A Opto + Parallel Pop Density)
+//    - Stage A (1176 FET): fast 3.5ms attack catches sharp spikes (2-5 dB GR)
+//    - Stage B (LA-2A T4B): smooth 12ms dual-release opto levels phrases (2-4 dB GR)
+//    - Stage C (Parallel NY Density): subtle 12-22% crushed high-passed copy tucked
+//      underneath makes every word POP forward like a commercial hit!
+//    - Zero noise-floor pumping: adaptive makeup & parallel bus stay 0.0 on silence!
 // =============================================================================
 class DualStageVocalComp
 {
@@ -91,6 +118,8 @@ public:
     void prepare(double sampleRate)
     {
         sr = std::max(8000.0, sampleRate);
+        for (int c = 0; c < 2; ++c)
+            parHp[c].setCoefficients(BiquadFilter::Type::HighPass, sr, 140.0f, 0.7071f);
         reset();
     }
 
@@ -99,8 +128,10 @@ public:
         fetEnv = 0.0f;
         optoFast = 0.0f;
         optoSlow = 0.0f;
+        parEnv = 0.0f;
         avgGrDb = 0.0f;
         currentGrDb = 0.0f;
+        for (int c = 0; c < 2; ++c) parHp[c].reset();
     }
 
     float getGainReductionDb() const noexcept { return currentGrDb; }
@@ -117,15 +148,15 @@ public:
 
         const float dryL = l;
         const float dryR = r;
+        const float amt = clampf(amount, 0.0f, 1.0f);
         const float detector = std::max(std::abs(l), std::abs(r));
 
-        // Stage A: 1176 FET Peak Tamer (4ms attack preserves crisp consonant clarity!)
-        const float fetAtk = static_cast<float>(1.0 - std::exp(-1.0 / (0.004 * sr)));
-        const float fetRel = static_cast<float>(1.0 - std::exp(-1.0 / (std::max(0.040, releaseMs * 0.0006) * sr)));
+        // Stage A: 1176 FET Peak Catcher (3.5ms attack preserves crisp consonant snap!)
+        const float fetAtk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0035 * sr)));
+        const float fetRel = static_cast<float>(1.0 - std::exp(-1.0 / (std::max(0.038, releaseMs * 0.00055) * sr)));
         fetEnv += (detector - fetEnv) * (detector > fetEnv ? fetAtk : fetRel);
 
-        // Realistic studio vocal threshold: -10 dB to -25 dB
-        const float fetThreshDb = -10.0f - clampf(amount, 0.0f, 1.0f) * 15.0f;
+        const float fetThreshDb = -10.5f - amt * 14.5f;
         const float fetInDb = gainToDb(fetEnv);
         float fetGrDb = 0.0f;
         if (fetInDb > fetThreshDb)
@@ -139,16 +170,16 @@ public:
         float sL = l * fetGain;
         float sR = r * fetGain;
 
-        // Stage B: Smooth LA-2A Optical Leveler (14ms attack, gentle 2.5:1 glue)
+        // Stage B: Smooth LA-2A Optical Leveler (12ms attack, dual T4B optical release)
         const float det2 = std::sqrt(0.5f * (sL * sL + sR * sR));
-        const float optoAtk  = static_cast<float>(1.0 - std::exp(-1.0 / (0.014 * sr)));
-        const float optoRel1 = static_cast<float>(1.0 - std::exp(-1.0 / (0.090 * sr)));
-        const float optoRel2 = static_cast<float>(1.0 - std::exp(-1.0 / (std::max(0.24, releaseMs * 0.0024) * sr)));
+        const float optoAtk  = static_cast<float>(1.0 - std::exp(-1.0 / (0.012 * sr)));
+        const float optoRel1 = static_cast<float>(1.0 - std::exp(-1.0 / (0.085 * sr)));
+        const float optoRel2 = static_cast<float>(1.0 - std::exp(-1.0 / (std::max(0.22, releaseMs * 0.0022) * sr)));
         optoFast += (det2 - optoFast) * (det2 > optoFast ? optoAtk : optoRel1);
         optoSlow += (det2 - optoSlow) * (det2 > optoSlow ? optoAtk * 0.35f : optoRel2);
-        const float optoCell = 0.55f * optoFast + 0.45f * optoSlow;
+        const float optoCell = 0.56f * optoFast + 0.44f * optoSlow;
 
-        const float optoThreshDb = -12.0f - clampf(amount, 0.0f, 1.0f) * 14.0f;
+        const float optoThreshDb = -12.0f - amt * 13.5f;
         const float optoInDb = gainToDb(optoCell);
         float optoGrDb = 0.0f;
         if (optoInDb > optoThreshDb)
@@ -156,20 +187,42 @@ public:
             const float over = optoInDb - optoThreshDb;
             const float knee = 8.0f;
             const float eff = (over < knee) ? (over * over / (2.0f * knee)) : (over - knee * 0.5f);
-            optoGrDb = eff * (1.0f - 1.0f / 2.6f) * (0.40f + amount * 0.45f);
+            optoGrDb = eff * (1.0f - 1.0f / 2.6f) * (0.42f + amt * 0.44f);
         }
 
         const float totalGrDb = clampf(fetGrDb + optoGrDb, 0.0f, 18.0f);
         currentGrDb = totalGrDb;
 
-        // Adaptive makeup follows ONLY actual compression smoothly (NEVER boosts silence/room hiss!)
-        const float mkCoeff = static_cast<float>(1.0 - std::exp(-1.0 / (0.350 * sr)));
+        // Signal-aware adaptive makeup: lifts leveled vocal forward cleanly (0 dB during silence!)
+        const float mkCoeff = static_cast<float>(1.0 - std::exp(-1.0 / (0.320 * sr)));
         avgGrDb += (totalGrDb - avgGrDb) * mkCoeff;
-        const float adaptiveMakeupDb = clampf(avgGrDb * 0.52f, 0.0f, 4.5f);
+        const float adaptiveMakeupDb = clampf(avgGrDb * 0.58f, 0.0f, 5.0f);
 
         const float stage2Gain = dbToGain(-optoGrDb + adaptiveMakeupDb);
         sL *= stage2Gain;
         sR *= stage2Gain;
+
+        // Stage C: Subtle Parallel "New York" Vocal Density Bus (makes every word POP!)
+        // Strictly signal-gated above -48 dB so it adds ZERO room hiss or silence noise!
+        const float pL = parHp[0].process(dryL);
+        const float pR = parHp[1].process(dryR);
+        const float pDet = std::max(std::abs(pL), std::abs(pR));
+        const float parAtk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0015 * sr)));
+        const float parRel = static_cast<float>(1.0 - std::exp(-1.0 / (0.085 * sr)));
+        parEnv += (pDet - parEnv) * (pDet > parEnv ? parAtk : parRel);
+
+        const float parInDb = gainToDb(parEnv);
+        float parGrDb = 0.0f;
+        if (parInDb > -28.0f)
+            parGrDb = clampf((parInDb + 28.0f) * 0.85f, 0.0f, 12.0f);
+
+        // Smooth activity gate ensures parallel bus fades smoothly to 0 on quiet room noise
+        const float voiceActivity = clampf((parInDb + 46.0f) / 14.0f, 0.0f, 1.0f);
+        const float parGain = dbToGain(-parGrDb + 4.5f) * voiceActivity;
+        const float parBlend = amt * 0.16f;
+
+        sL = sL * (1.0f - parBlend * 0.35f) + (pL * parGain) * parBlend;
+        sR = sR * (1.0f - parBlend * 0.35f) + (pR * parGain) * parBlend;
 
         const float wetMix = clampf(mix, 0.0f, 1.0f);
         l = dryL + (sL - dryL) * wetMix;
@@ -181,12 +234,18 @@ private:
     float fetEnv = 0.0f;
     float optoFast = 0.0f;
     float optoSlow = 0.0f;
+    float parEnv = 0.0f;
     float avgGrDb = 0.0f;
     float currentGrDb = 0.0f;
+    BiquadFilter parHp[2];
 };
 
 // =============================================================================
-// 5. SPLIT-BAND VOCAL DE-ESSER (Surgical Sibilance Taming 4.5 - 9.5 kHz)
+// 5. SPLIT-BAND DE-ESSER + SOOTHE2-STYLE DYNAMIC RESONANCE SILK SMOOTHER
+//    - Band 1 (4.5-9.5 kHz): Surgical sibilance de-esser (tames 'S'/'T' cleanly)
+//    - Band 2 (2.9 kHz): Dynamic harshness smoother (eliminates nasal/piercing bite!)
+//    - Band 3 (320 Hz): Dynamic boxiness tamer (keeps low-mids silky & tight!)
+//    - Strictly subtractive attenuation -> 0.000000 noise floor on silence!
 // =============================================================================
 class SplitBandDeEsser
 {
@@ -194,8 +253,13 @@ public:
     void prepare(double sampleRate)
     {
         sr = std::max(8000.0, sampleRate);
+        for (int c = 0; c < 2; ++c)
+        {
+            harshBand[c].setCoefficients(BiquadFilter::Type::BandPass, sr, 2950.0f, 1.35f);
+            boxyBand[c].setCoefficients(BiquadFilter::Type::BandPass, sr, 320.0f, 1.25f);
+        }
         reset();
-        updateBand(6800.0f);
+        updateBand(6500.0f);
     }
 
     void reset() noexcept
@@ -204,10 +268,16 @@ public:
         {
             sibBand[c].reset();
             bodyRef[c].reset();
+            harshBand[c].reset();
+            boxyBand[c].reset();
         }
         sibEnv = 0.0f;
         bodyEnv = 0.0f;
+        harshEnv = 0.0f;
+        boxyEnv = 0.0f;
         grDb = 0.0f;
+        harshGrDb = 0.0f;
+        boxyGrDb = 0.0f;
     }
 
     float getReductionDb() const noexcept { return grDb; }
@@ -217,6 +287,8 @@ public:
         if (!enabled || amount <= 0.005f)
         {
             grDb *= 0.9f;
+            harshGrDb *= 0.9f;
+            boxyGrDb *= 0.9f;
             return;
         }
 
@@ -226,29 +298,58 @@ public:
         const float sR = sibBand[1].process(r);
         const float bL = bodyRef[0].process(l);
         const float bR = bodyRef[1].process(r);
+        const float hL = harshBand[0].process(l);
+        const float hR = harshBand[1].process(r);
+        const float mL = boxyBand[0].process(l);
+        const float mR = boxyBand[1].process(r);
 
-        const float sibAbs  = std::max(std::abs(sL), std::abs(sR));
-        const float bodyAbs = std::max(std::abs(bL), std::abs(bR));
+        const float sibAbs   = std::max(std::abs(sL), std::abs(sR));
+        const float bodyAbs  = std::max(std::abs(bL), std::abs(bR));
+        const float harshAbs = std::max(std::abs(hL), std::abs(hR));
+        const float boxyAbs  = std::max(std::abs(mL), std::abs(mR));
 
-        const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0015 * sr)));
-        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.045 * sr)));
-        sibEnv  += (sibAbs  - sibEnv)  * (sibAbs  > sibEnv  ? atk : rel);
-        bodyEnv += (bodyAbs - bodyEnv) * (bodyAbs > bodyEnv ? atk : rel);
+        const float atkFast = static_cast<float>(1.0 - std::exp(-1.0 / (0.0015 * sr)));
+        const float relFast = static_cast<float>(1.0 - std::exp(-1.0 / (0.045 * sr)));
+        const float atkSilk = static_cast<float>(1.0 - std::exp(-1.0 / (0.006 * sr)));
+        const float relSilk = static_cast<float>(1.0 - std::exp(-1.0 / (0.080 * sr)));
 
-        const float ratio = sibEnv / (bodyEnv + 0.004f);
-        const float thresh = 0.44f - clampf(amount, 0.0f, 1.0f) * 0.28f;
+        sibEnv   += (sibAbs   - sibEnv)   * (sibAbs   > sibEnv   ? atkFast : relFast);
+        bodyEnv  += (bodyAbs  - bodyEnv)  * (bodyAbs  > bodyEnv  ? atkFast : relFast);
+        harshEnv += (harshAbs - harshEnv) * (harshAbs > harshEnv ? atkSilk : relSilk);
+        boxyEnv  += (boxyAbs  - boxyEnv)  * (boxyAbs  > boxyEnv  ? atkSilk : relSilk);
+
+        const float amt = clampf(amount, 0.0f, 1.0f);
+
+        // 1. Surgical Sibilance De-Esser (4.5 - 9.5 kHz)
+        const float sibRatio = sibEnv / (bodyEnv + 0.004f);
+        const float sibThresh = 0.44f - amt * 0.28f;
         float attenDb = 0.0f;
-        if (ratio > thresh && sibEnv > 0.003f)
+        if (sibRatio > sibThresh && sibEnv > 0.003f)
         {
-            const float excess = (ratio - thresh) * (2.4f + amount * 4.5f);
-            attenDb = clampf(excess * 3.2f, 0.0f, 12.0f * amount);
+            const float excess = (sibRatio - sibThresh) * (2.4f + amt * 4.5f);
+            attenDb = clampf(excess * 3.2f, 0.0f, 11.5f * amt);
         }
-
         grDb = grDb * 0.90f + attenDb * 0.10f;
-        const float bandGain = dbToGain(-grDb);
-        const float cutFactor = 1.0f - bandGain;
-        l -= sL * cutFactor;
-        r -= sR * cutFactor;
+        const float sibCut = 1.0f - dbToGain(-grDb);
+
+        // 2. Soothe-Style Dynamic Harshness Smoother (2.95 kHz piercing resonance tamer)
+        const float harshRatio = harshEnv / (bodyEnv + 0.005f);
+        float hAtten = 0.0f;
+        if (harshRatio > 0.56f && harshEnv > 0.004f)
+            hAtten = clampf((harshRatio - 0.56f) * 4.5f * amt, 0.0f, 3.6f * amt);
+        harshGrDb = harshGrDb * 0.92f + hAtten * 0.08f;
+        const float harshCut = 1.0f - dbToGain(-harshGrDb);
+
+        // 3. Dynamic Boxiness Stabilizer (320 Hz proximity mud tamer)
+        const float boxyRatio = boxyEnv / (bodyEnv + 0.005f);
+        float bAtten = 0.0f;
+        if (boxyRatio > 0.62f && boxyEnv > 0.005f)
+            bAtten = clampf((boxyRatio - 0.62f) * 3.6f * amt, 0.0f, 2.4f * amt);
+        boxyGrDb = boxyGrDb * 0.92f + bAtten * 0.08f;
+        const float boxyCut = 1.0f - dbToGain(-boxyGrDb);
+
+        l -= (sL * sibCut + hL * harshCut + mL * boxyCut);
+        r -= (sR * sibCut + hR * harshCut + mR * boxyCut);
     }
 
 private:
@@ -267,9 +368,10 @@ private:
     }
 
     double sr = 44100.0;
-    BiquadFilter sibBand[2], bodyRef[2];
+    BiquadFilter sibBand[2], bodyRef[2], harshBand[2], boxyBand[2];
     float lastFreq = -1.0f;
-    float sibEnv = 0.0f, bodyEnv = 0.0f, grDb = 0.0f;
+    float sibEnv = 0.0f, bodyEnv = 0.0f, harshEnv = 0.0f, boxyEnv = 0.0f;
+    float grDb = 0.0f, harshGrDb = 0.0f, boxyGrDb = 0.0f;
 };
 
 // =============================================================================

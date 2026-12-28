@@ -365,13 +365,16 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
                 analysisFinished = true;
         }
 
-        // 3. 5-Band Studio Vocal EQ (Body, Mud, Presence, Celestial Air)
-        eqStage.processStereo(l, r, eqOn, foundHpf, eqBody, eqMud, eqPresence, eqAir);
+        // 3A. Pre-Comp Subtractive EQ (HPF + 340Hz Mud + 520Hz Boxiness — cleans voice BEFORE compressor!)
+        eqStage.processSubtractive(l, r, eqOn, foundHpf, eqBody, eqMud, eqPresence, eqAir);
 
-        // 4. Dual-Stage Vocal Compressor (1176 FET + LA-2A Opto, noise-free adaptive makeup)
+        // 4. Commercial 3-Stage Vocal Dynamics (1176 FET + LA-2A Opto + Parallel Pop Density)
         compStage.processStereo(l, r, compOn, compAmt, compRatio, compRel, compMix);
 
-        // 5. Split-Band Sibilance De-Esser
+        // 3B. Post-Comp Additive Polish EQ (195Hz Body + 3.6kHz Vocal Pop + 11.5kHz Maag Air Shelf!)
+        eqStage.processAdditive(l, r, eqOn);
+
+        // 5. Split-Band Sibilance De-Esser + Soothe-Style Dynamic Harshness & Boxiness Smoother
         deEsserStage.processStereo(l, r, deessOn, deessAmt, deessFreq);
 
         // 6. ADAA Anti-Aliased Analog Saturation (Tube / Tape / Arcane)

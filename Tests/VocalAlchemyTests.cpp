@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double sr = 48000.0;
 
-    std::cout << "\n=== Prateek oneclick VOXDNA v1.3.0 — Automated DSP & UI Verification Suite ===\n\n";
+    std::cout << "\n=== Prateek oneclick VOXDNA v1.4.0 — Automated DSP & UI Verification Suite ===\n\n";
 
     PrateekVocalAlchemyAudioProcessor proc;
     proc.prepareToPlay(sr, 512);
@@ -373,8 +373,21 @@ int main(int argc, char* argv[])
         processInBlocks(proc, hotBuf);
         const float compGr = proc.getCompGainReductionDb();
         const float deessGr = proc.getDeEssGainReductionDb();
-        check(compGr >= 1.5f && compGr <= 12.5f, "Dual-Stage 1176+LA2A engages musical studio GR without crushing (" + std::to_string(compGr) + " dB)");
+        check(compGr >= 1.5f && compGr <= 12.5f, "3-Stage FET+Opto+Parallel Comp engages musical studio GR without crushing (" + std::to_string(compGr) + " dB)");
         check(deessGr > 1.2f, "Split-Band De-Esser tames 6.8 kHz sibilance (" + std::to_string(deessGr) + " dB)");
+
+        // Verify Soothe-style 2.95 kHz dynamic harshness smoother attenuates harsh spikes smoothly
+        proc.prepareToPlay(sr, 512);
+        setParam(proc, "found_on", 0.0f); setParam(proc, "tune_on", 0.0f); setParam(proc, "eq_on", 0.0f);
+        setParam(proc, "comp_on", 0.0f); setParam(proc, "sat_on", 0.0f); setParam(proc, "delay_on", 0.0f); setParam(proc, "rev_on", 0.0f);
+        setParam(proc, "deess_on", 1.0f); setParam(proc, "deess_amount", 0.85f);
+        juce::AudioBuffer<float> harshTone(2, 8192);
+        fillSine(harshTone, 2950.0f, sr, 0.45f);
+        const float rawRms = computeRms(harshTone, 0, 2048);
+        processInBlocks(proc, harshTone);
+        const float smoothRms = computeRms(harshTone, 0, 2048);
+        check(smoothRms < rawRms * 0.88f && smoothRms > rawRms * 0.45f,
+              "Soothe-style 2.95 kHz dynamic resonance smoother gently tames piercing harshness (" + std::to_string(smoothRms / rawRms) + "x)");
     }
 
     // 9. Dedicated DOUBLE Engine Stereo Spread & Harmony

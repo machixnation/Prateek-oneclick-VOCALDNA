@@ -144,10 +144,10 @@ public:
         shimmerHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 650.0f, 0.7071f);
         shimmerLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
         shimmerLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
-        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 260.0f, 0.7071f);
-        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 260.0f, 0.7071f);
-        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 9500.0f, 0.65f);
-        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 9500.0f, 0.65f);
+        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 360.0f, 0.7071f);
+        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 360.0f, 0.7071f);
+        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.65f);
+        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.65f);
         reset();
     }
 
@@ -197,8 +197,8 @@ public:
 
         float x[kN];
         float sum = 0.0f;
-        const float damp = 0.48f - shimAmt * 0.16f;
-        const float fb   = 0.56f + clampf(decay, 0.0f, 1.0f) * 0.36f;
+        const float damp = 0.52f - shimAmt * 0.16f;
+        const float fb   = 0.54f + clampf(decay, 0.0f, 1.0f) * 0.37f;
 
         for (int i = 0; i < kN; ++i)
         {
@@ -246,11 +246,12 @@ public:
         const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.280 * sr)));
         duckEnv += (sig - duckEnv) * (sig > duckEnv ? atk : rel);
 
-        const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.2f, 0.0f, 0.72f);
+        const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.5f, 0.0f, 0.76f);
         const float m = clampf(mix, 0.0f, 0.85f);
-        const float dryScale = 1.0f - m * 0.22f;
-        l = l * dryScale + cleanL * (m * 0.72f * duckGain);
-        r = r * dryScale + cleanR * (m * 0.72f * duckGain);
+        // Send-style architecture: keep lead vocal upfront & popping while space blooms behind!
+        const float dryScale = 1.0f - m * 0.10f;
+        l = l * dryScale + cleanL * (m * 0.74f * duckGain);
+        r = r * dryScale + cleanR * (m * 0.74f * duckGain);
     }
 
 private:

@@ -11,7 +11,7 @@ if(APPLE)
     endif()
 endif()
 
-project(PrateekVocalAlchemy VERSION 1.3.0 LANGUAGES C CXX)
+project(PrateekVocalAlchemy VERSION 1.4.0 LANGUAGES C CXX)
 
 if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
