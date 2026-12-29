@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>Prateek oneclick VOCALDNA 1.4.0 (AU + VST3 + User Guide)</title>
+    <title>Prateek oneclick VOCALDNA 1.5.0 (AU + VST3 + User Guide)</title>
     <organization>com.prateekaudio</organization>
     <domains enable_localSystem="true"/>
     <options customize="always" require-scripts="false" hostArchitectures="x86_64,arm64"/>
@@ -44,8 +44,8 @@
         <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.guide.pkg"/>
     </choice>
 
-    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.au.pkg" version="1.4.0" onConclusion="none">Prateek_oneclick_VOCALDNA_AU.pkg</pkg-ref>
-    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.vst3.pkg" version="1.4.0" onConclusion="none">Prateek_oneclick_VOCALDNA_VST3.pkg</pkg-ref>
-    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.standalone.pkg" version="1.4.0" onConclusion="none">Prateek_oneclick_VOCALDNA_Standalone.pkg</pkg-ref>
-    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.guide.pkg" version="1.4.0" onConclusion="none">Prateek_oneclick_VOCALDNA_Guide.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.au.pkg" version="1.5.0" onConclusion="none">Prateek_oneclick_VOCALDNA_AU.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.vst3.pkg" version="1.5.0" onConclusion="none">Prateek_oneclick_VOCALDNA_VST3.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.standalone.pkg" version="1.5.0" onConclusion="none">Prateek_oneclick_VOCALDNA_Standalone.pkg</pkg-ref>
+    <pkg-ref id="com.prateekaudio.prateekoneclickvocaldna.guide.pkg" version="1.5.0" onConclusion="none">Prateek_oneclick_VOCALDNA_Guide.pkg</pkg-ref>
 </installer-gui-script>

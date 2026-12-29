@@ -103,65 +103,75 @@ private:
 };
 
 // =============================================================================
-// 10. STUDIO 8-CHANNEL HOUSEHOLDER FDN LUSH VOCAL REVERB + SILKY SHIMMER
-//     - Pure Lexicon/Valhalla-style dense stereo reverb with zero hiss/grain
-//     - Shimmer filtered smoothly (650 Hz - 5.2 kHz) so tails gleam like silk!
+// 10. LEXICON 480L / DATTORRO STUDIO VOCAL PLATE & HALL REVERB + SILK SHIMMER
+//     - 4-stage cascaded stereo all-pass input diffusion (Dattorro prime ratios)
+//       turns sharp vocal consonants ('t'/'k'/'p'/'s') into instant liquid silk
+//       with ZERO metallic ping or flutter!
+//     - Long mutually-coprime 8-channel modulated Householder FDN (42-95 ms)
+//     - Abbey Road 320 Hz - 6.5 kHz wet return EQ + post-tank filtered shimmer
 // =============================================================================
 class AstralShimmerReverb
 {
 public:
     static constexpr int kN = 8;
+    static constexpr int kDiffStages = 4;
 
     void prepare(double sampleRate)
     {
         sr = std::max(8000.0, sampleRate);
-        const double scale = sr / 44100.0;
+        const double scale44 = sr / 44100.0;
+        const double scaleDat = sr / 29761.0; // Classic Dattorro/Lexicon reference rate
 
         preDelayL.prepare(static_cast<int>(sr * 0.16) + 32);
         preDelayR.prepare(static_cast<int>(sr * 0.16) + 32);
 
-        static constexpr int diffLenL[2] = { 149, 317 };
-        static constexpr int diffLenR[2] = { 173, 353 };
-        for (int i = 0; i < 2; ++i)
+        // 4-stage Dattorro/Lexicon input diffusion primes (decorrelated L/R for wide 3D cloud!)
+        static constexpr int diffLenL[kDiffStages] = { 142, 107, 379, 277 };
+        static constexpr int diffLenR[kDiffStages] = { 157, 113, 397, 293 };
+        for (int i = 0; i < kDiffStages; ++i)
         {
-            inDiffLenL[i] = std::max(24.0f, static_cast<float>(diffLenL[i] * scale));
-            inDiffLenR[i] = std::max(24.0f, static_cast<float>(diffLenR[i] * scale));
+            inDiffLenL[i] = std::max(20.0f, static_cast<float>(diffLenL[i] * scaleDat));
+            inDiffLenR[i] = std::max(20.0f, static_cast<float>(diffLenR[i] * scaleDat));
             inDiffL[i].prepare(static_cast<int>(inDiffLenL[i]) + 32);
             inDiffR[i].prepare(static_cast<int>(inDiffLenR[i]) + 32);
         }
 
-        static constexpr int fdnPrimes[kN] = { 1237, 1481, 1753, 2029, 2311, 2593, 2857, 3083 };
+        // Longer mutually-coprime Lexicon/Valhalla studio hall lengths (42 - 95 ms -> zero metallic ring!)
+        static constexpr int fdnPrimes[kN] = { 1877, 2141, 2437, 2749, 3083, 3449, 3821, 4219 };
         for (int i = 0; i < kN; ++i)
         {
-            baseLen[i] = std::max(96.0f, static_cast<float>(fdnPrimes[i] * scale));
+            baseLen[i] = std::max(128.0f, static_cast<float>(fdnPrimes[i] * scale44));
             fdnLines[i].prepare(static_cast<int>(baseLen[i]) + 128);
             dampState[i] = 0.0f;
+            hpState[i] = 0.0f;
         }
 
-        shimmerPitchL.prepare(sr, 42.0f);
-        shimmerPitchR.prepare(sr, 47.0f);
-        shimmerHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 650.0f, 0.7071f);
-        shimmerHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 650.0f, 0.7071f);
-        shimmerLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
-        shimmerLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 5200.0f, 0.7071f);
-        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 360.0f, 0.7071f);
-        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 360.0f, 0.7071f);
-        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.65f);
-        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 7200.0f, 0.65f);
+        shimmerPitchL.prepare(sr, 44.0f);
+        shimmerPitchR.prepare(sr, 49.0f);
+        shimmerHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 900.0f, 0.7071f);
+        shimmerHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 900.0f, 0.7071f);
+        shimmerLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 4400.0f, 0.7071f);
+        shimmerLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 4400.0f, 0.7071f);
+        // Abbey Road vocal reverb return EQ (320 Hz - 6.5 kHz warm velvet space!)
+        wetHpL.setCoefficients(BiquadFilter::Type::HighPass, sr, 320.0f, 0.7071f);
+        wetHpR.setCoefficients(BiquadFilter::Type::HighPass, sr, 320.0f, 0.7071f);
+        wetLpL.setCoefficients(BiquadFilter::Type::LowPass, sr, 6500.0f, 0.62f);
+        wetLpR.setCoefficients(BiquadFilter::Type::LowPass, sr, 6500.0f, 0.62f);
         reset();
     }
 
     void reset() noexcept
     {
         preDelayL.clear(); preDelayR.clear();
-        for (int i = 0; i < 2; ++i) { inDiffL[i].clear(); inDiffR[i].clear(); }
-        for (int i = 0; i < kN; ++i) { fdnLines[i].clear(); dampState[i] = 0.0f; }
+        for (int i = 0; i < kDiffStages; ++i) { inDiffL[i].clear(); inDiffR[i].clear(); }
+        for (int i = 0; i < kN; ++i) { fdnLines[i].clear(); dampState[i] = 0.0f; hpState[i] = 0.0f; }
         shimmerPitchL.reset(); shimmerPitchR.reset();
         shimmerHpL.reset(); shimmerHpR.reset();
         shimmerLpL.reset(); shimmerLpR.reset();
         wetHpL.reset(); wetHpR.reset();
         wetLpL.reset(); wetLpR.reset();
-        modPhase = 0.0f;
+        modPhase1 = 0.0f;
+        modPhase2 = 1.9f;
         shimmerFbL = shimmerFbR = 0.0f;
         duckEnv = 0.0f;
     }
@@ -176,36 +186,47 @@ public:
         preDelayR.push(r);
         const float pdSamp = clampf(static_cast<float>(sr * preDelayMs * 0.001), 2.0f, static_cast<float>(sr * 0.14));
         const float shimAmt = clampf(shimmerAmount, 0.0f, 1.0f);
-        float inL = preDelayL.readLinear(pdSamp) + shimmerFbL * (shimAmt * 0.16f);
-        float inR = preDelayR.readLinear(pdSamp) + shimmerFbR * (shimAmt * 0.16f);
+        // Very subtle diffused shimmer re-injection so tank stays liquid smooth
+        float inL = preDelayL.readLinear(pdSamp) + shimmerFbL * (shimAmt * 0.09f);
+        float inR = preDelayR.readLinear(pdSamp) + shimmerFbR * (shimAmt * 0.09f);
 
-        for (int i = 0; i < 2; ++i)
+        // 4-Stage Dattorro/Lexicon Cascaded All-Pass Input Diffusion -> instant silky cloud!
+        static constexpr float diffGain[kDiffStages] = { 0.72f, 0.72f, 0.62f, 0.62f };
+        for (int i = 0; i < kDiffStages; ++i)
         {
+            const float g = diffGain[i];
             const float dL = inDiffL[i].readLinear(inDiffLenL[i]);
-            const float vL = inL + dL * 0.52f;
+            const float vL = inL + dL * g;
             inDiffL[i].push(flushDenormal(vL));
-            inL = dL - vL * 0.52f;
+            inL = dL - vL * g;
 
             const float dR = inDiffR[i].readLinear(inDiffLenR[i]);
-            const float vR = inR + dR * 0.52f;
+            const float vR = inR + dR * g;
             inDiffR[i].push(flushDenormal(vR));
-            inR = dR - vR * 0.52f;
+            inR = dR - vR * g;
         }
 
-        modPhase += kTwoPi * 0.36f / static_cast<float>(sr);
-        if (modPhase >= kTwoPi) modPhase -= kTwoPi;
+        // Dual-rate slow Lexicon tank modulation (0.24 Hz & 0.39 Hz -> silky chorus tail, zero wobble!)
+        modPhase1 += kTwoPi * 0.24f / static_cast<float>(sr);
+        if (modPhase1 >= kTwoPi) modPhase1 -= kTwoPi;
+        modPhase2 += kTwoPi * 0.39f / static_cast<float>(sr);
+        if (modPhase2 >= kTwoPi) modPhase2 -= kTwoPi;
 
         float x[kN];
         float sum = 0.0f;
-        const float damp = 0.52f - shimAmt * 0.16f;
-        const float fb   = 0.54f + clampf(decay, 0.0f, 1.0f) * 0.37f;
+        const float dec = clampf(decay, 0.0f, 1.0f);
+        const float damp = 0.58f - shimAmt * 0.14f;
+        const float fb   = 0.52f + dec * 0.39f;
 
         for (int i = 0; i < kN; ++i)
         {
-            const float mod = std::sin(modPhase + static_cast<float>(i) * 0.7854f) * 5.0f;
+            const float ph = ((i & 1) == 0 ? modPhase1 : modPhase2) + static_cast<float>(i) * 0.7854f;
+            const float mod = std::sin(ph) * 7.5f;
             const float raw = fdnLines[i].readCubic(baseLen[i] + mod);
+            // Frequency-dependent HF absorption + subtle in-tank DC/low-end bleed removal
             dampState[i] = flushDenormal(raw * (1.0f - damp) + dampState[i] * damp);
-            x[i] = dampState[i];
+            hpState[i]   = flushDenormal(hpState[i] * 0.985f + dampState[i] * 0.015f);
+            x[i] = dampState[i] - hpState[i] * 0.35f;
             sum += x[i];
         }
 
@@ -216,18 +237,21 @@ public:
         for (int i = 0; i < kN; ++i)
         {
             const float mixed = x[i] - householderTerm;
-            const float inject = ((i & 1) == 0 ? inL : inR) * 0.32f;
+            const float inject = ((i & 1) == 0 ? inL : inR) * 0.30f;
             fdnLines[i].push(flushDenormal(inject + mixed * fb));
 
-            const float sign = ((i & 2) == 0) ? 1.0f : -1.0f;
-            if ((i & 1) == 0) outL += x[i] * sign;
-            else              outR += x[i] * sign;
+            // Multi-tap decorrelated stereo extraction (Lexicon wide 3D field!)
+            const float sL = ((i == 0 || i == 2 || i == 5) ? 1.0f : -1.0f);
+            const float sR = ((i == 1 || i == 3 || i == 4) ? 1.0f : -1.0f);
+            if ((i & 1) == 0) outL += x[i] * sL;
+            else              outR += x[i] * sR;
         }
 
-        outL *= 0.38f;
-        outR *= 0.38f;
+        outL *= 0.42f;
+        outR *= 0.42f;
 
-        if (shimAmt > 0.04f)
+        // Clean post-tank octave shimmer (band-limited 900 Hz - 4.4 kHz -> celestial velvet glow!)
+        if (shimAmt > 0.05f)
         {
             shimmerFbL = shimmerLpL.process(shimmerHpL.process(shimmerPitchL.process(outL, 2.0f)));
             shimmerFbR = shimmerLpR.process(shimmerHpR.process(shimmerPitchR.process(outR, 2.0f)));
@@ -238,40 +262,43 @@ public:
             shimmerFbR *= 0.88f;
         }
 
-        const float cleanL = wetLpL.process(wetHpL.process(outL + shimmerFbL * (shimAmt * 0.14f)));
-        const float cleanR = wetLpR.process(wetHpR.process(outR + shimmerFbR * (shimAmt * 0.14f)));
+        const float cleanL = wetLpL.process(wetHpL.process(outL + shimmerFbL * (shimAmt * 0.16f)));
+        const float cleanR = wetLpR.process(wetHpR.process(outR + shimmerFbR * (shimAmt * 0.16f)));
 
         const float sig = std::max(std::abs(l), std::abs(r));
         const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.010 * sr)));
         const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.280 * sr)));
         duckEnv += (sig - duckEnv) * (sig > duckEnv ? atk : rel);
 
-        const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.5f, 0.0f, 0.76f);
+        const float duckGain = 1.0f - clampf(duckAmount, 0.0f, 1.0f) * clampf(duckEnv * 4.5f, 0.0f, 0.78f);
         const float m = clampf(mix, 0.0f, 0.85f);
-        // Send-style architecture: keep lead vocal upfront & popping while space blooms behind!
-        const float dryScale = 1.0f - m * 0.10f;
-        l = l * dryScale + cleanL * (m * 0.74f * duckGain);
-        r = r * dryScale + cleanR * (m * 0.74f * duckGain);
+        // Send-style architecture: keep lead vocal upfront & popping while lush plate blooms behind!
+        const float dryScale = 1.0f - m * 0.08f;
+        l = l * dryScale + cleanL * (m * 0.78f * duckGain);
+        r = r * dryScale + cleanR * (m * 0.78f * duckGain);
     }
 
 private:
     double sr = 44100.0;
     RingDelayLine preDelayL, preDelayR;
-    RingDelayLine inDiffL[2], inDiffR[2];
-    float inDiffLenL[2] {}, inDiffLenR[2] {};
+    RingDelayLine inDiffL[kDiffStages], inDiffR[kDiffStages];
+    float inDiffLenL[kDiffStages] {}, inDiffLenR[kDiffStages] {};
     RingDelayLine fdnLines[kN];
     float baseLen[kN] {};
     float dampState[kN] {};
+    float hpState[kN] {};
     DualTapPitchShifter shimmerPitchL, shimmerPitchR;
     BiquadFilter shimmerHpL, shimmerHpR, shimmerLpL, shimmerLpR;
     BiquadFilter wetHpL, wetHpR, wetLpL, wetLpR;
-    float modPhase = 0.0f;
+    float modPhase1 = 0.0f, modPhase2 = 1.9f;
     float shimmerFbL = 0.0f, shimmerFbR = 0.0f;
     float duckEnv = 0.0f;
 };
 
 // =============================================================================
-// 11. LOW-LATENCY 1.5ms LOOK-AHEAD MASTERING VOCAL LIMITER & STEREO WIDTH
+// 11. LOW-LATENCY 1.5ms LOOK-AHEAD SOFT-KNEE MASTERING VOCAL LIMITER & WIDTH
+//     - Soft-knee gain curve + smooth program release keeps loud vocal belts
+//       open, thick, and never hard-clipped!
 //     - Phase-aligned dry delay buffer keeps DRY/WET A/B 100% click-free!
 // =============================================================================
 class MasteringVocalLimiter
@@ -335,15 +362,38 @@ public:
         }
 
         const float ceilLin = dbToGain(clampf(ceilingDb, -6.0f, -0.05f));
+        const float kneeLin = ceilLin * 0.86f; // Gentle -1.3 dB soft-knee onset
         const float futurePeak = std::max(std::abs(l), std::abs(r));
-        const float neededGain = (futurePeak > ceilLin) ? (ceilLin / futurePeak) : 1.0f;
 
-        const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0006 * sr)));
-        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.090 * sr)));
+        float neededGain = 1.0f;
+        if (futurePeak > ceilLin)
+        {
+            neededGain = ceilLin / futurePeak;
+        }
+        else if (futurePeak > kneeLin)
+        {
+            // Smooth quadratic soft-knee limiting avoids hard ceiling pumping
+            const float t = (futurePeak - kneeLin) / std::max(1.0e-5f, ceilLin - kneeLin);
+            const float targetLevel = kneeLin + (ceilLin - kneeLin) * (t - 0.12f * t * t);
+            neededGain = targetLevel / futurePeak;
+        }
+
+        const float atk = static_cast<float>(1.0 - std::exp(-1.0 / (0.0005 * sr)));
+        const float rel = static_cast<float>(1.0 - std::exp(-1.0 / (0.110 * sr)));
         env += (neededGain - env) * (neededGain < env ? atk : rel);
 
-        l = clampf(delL * env, -ceilLin, ceilLin);
-        r = clampf(delR * env, -ceilLin, ceilLin);
+        // Transparent soft-clip guard catches any single-sample inter-sample peak smoothly
+        auto smoothCeil = [ceilLin](float v) noexcept -> float
+        {
+            const float av = std::abs(v);
+            if (av <= ceilLin * 0.98f) return v;
+            const float excess = (av - ceilLin * 0.98f) / std::max(1.0e-5f, ceilLin * 0.02f);
+            const float soft = ceilLin * (0.98f + 0.02f * std::tanh(excess));
+            return (v >= 0.0f) ? soft : -soft;
+        };
+
+        l = smoothCeil(delL * env);
+        r = smoothCeil(delR * env);
         grDb = -gainToDb(env);
     }
 

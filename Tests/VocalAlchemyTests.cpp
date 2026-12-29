@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double sr = 48000.0;
 
-    std::cout << "\n=== Prateek oneclick VOXDNA v1.4.0 — Automated DSP & UI Verification Suite ===\n\n";
+    std::cout << "\n=== Prateek oneclick VOXDNA v1.5.0 — Automated DSP & UI Verification Suite ===\n\n";
 
     PrateekVocalAlchemyAudioProcessor proc;
     proc.prepareToPlay(sr, 512);
@@ -446,6 +446,86 @@ int main(int argc, char* argv[])
         }
         processInBlocks(proc, phrase);
         check(!proc.isAnalyzing() && proc.getAnalyzeProgress() >= 0.99f, "Auto-Analyze completes automatically after 2.2s vocal sample");
+    }
+
+    // 12B. Pro Studio Audio Quality Suite (v1.5.0 Master Engine Checks)
+    {
+        // A. Auto-Tune Consonant Zero-Comb-Filtering Test (broadband 's'/'t' noise passes at unity RMS with ZERO comb-filter loss!)
+        proc.prepareToPlay(sr, 512);
+        setParam(proc, "vocal_mode", 0.0f); setParam(proc, "bypass", 0.0f); setParam(proc, "found_on", 0.0f);
+        setParam(proc, "tune_on", 1.0f); setParam(proc, "tune_speed", 1.0f); setParam(proc, "tune_formant", 0.0f); setParam(proc, "macro_tune", 100.0f);
+        setParam(proc, "eq_on", 0.0f); setParam(proc, "comp_on", 0.0f); setParam(proc, "deess_on", 0.0f);
+        setParam(proc, "sat_on", 0.0f); setParam(proc, "dbl_on", 0.0f); setParam(proc, "harm_on", 0.0f);
+        setParam(proc, "adlib_on", 0.0f); setParam(proc, "chorus_on", 0.0f); setParam(proc, "delay_on", 0.0f);
+        setParam(proc, "rev_on", 0.0f); setParam(proc, "lim_on", 0.0f); setParam(proc, "output_gain", 0.0f);
+        setParam(proc, "stereo_width", 1.0f);
+
+        juce::AudioBuffer<float> consBuf(2, 16384);
+        uint32_t seed = 0x13579BDFu;
+        for (int i = 0; i < consBuf.getNumSamples(); ++i)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            const float white = (static_cast<float>((seed >> 8) & 0x00FFFFFFu) / 8388608.0f - 1.0f) * 0.25f;
+            consBuf.setSample(0, i, white);
+            consBuf.setSample(1, i, white);
+        }
+        const float rawConsRms = computeRms(consBuf, 0, 4096, 8192);
+        processInBlocks(proc, consBuf, 512);
+        const float outConsRms = computeRms(consBuf, 0, 4096, 8192);
+        const float consRatio = outConsRms / std::max(1.0e-6f, rawConsRms);
+        check(consRatio > 0.96f && consRatio < 1.04f,
+              "Auto-Tune Zero-Comb Consonant Transparency: unvoiced 's'/'t' noise passes at unity RMS (" + std::to_string(consRatio) + "x)");
+
+        // B. Dynamic Peaking EQ Passband Purity Test (1 kHz vocal body passes 100% untouched!)
+        proc.prepareToPlay(sr, 512);
+        setParam(proc, "vocal_mode", 0.0f); setParam(proc, "found_on", 0.0f); setParam(proc, "tune_on", 0.0f); setParam(proc, "eq_on", 0.0f);
+        setParam(proc, "comp_on", 0.0f); setParam(proc, "sat_on", 0.0f); setParam(proc, "delay_on", 0.0f);
+        setParam(proc, "rev_on", 0.0f); setParam(proc, "lim_on", 0.0f); setParam(proc, "output_gain", 0.0f);
+        setParam(proc, "deess_on", 1.0f); setParam(proc, "deess_amount", 0.85f); setParam(proc, "deess_freq", 6800.0f);
+        juce::AudioBuffer<float> bodyTone(2, 8192);
+        fillSine(bodyTone, 1000.0f, sr, 0.35f);
+        const float rawBodyRms = computeRms(bodyTone, 0, 2048);
+        processInBlocks(proc, bodyTone, 512);
+        const float outBodyRms = computeRms(bodyTone, 0, 2048);
+        const float bodyRatio = outBodyRms / std::max(1.0e-6f, rawBodyRms);
+        check(bodyRatio > 0.96f && bodyRatio < 1.04f,
+              "Dynamic Peaking Smoother Passband Purity: 1 kHz vocal body stays 100% transparent (" + std::to_string(bodyRatio) + "x)");
+
+        // C. Multi-Harmonic Real-Vocal Simulation across flagship artist presets (upfront richness & zero clipping!)
+        const char* flagship[4] = { "The Weeknd", "Future", "Yaddi", "Yeat" };
+        bool flagshipPro = true;
+        float minPresenceRatio = 99.0f;
+        std::string details;
+        for (const char* artist : flagship)
+        {
+            proc.prepareToPlay(sr, 512);
+            const int idx = proc.presetManager.findBestMatchByArtist(artist);
+            if (idx >= 0) proc.presetManager.applyPreset(idx, proc.apvts);
+
+            juce::AudioBuffer<float> vox(2, 24000);
+            for (int i = 0; i < vox.getNumSamples(); ++i)
+            {
+                const float t = static_cast<float>(i) / static_cast<float>(sr);
+                // Realistic rich multi-harmonic vocal glottal waveform with natural vibrato (220 Hz + 8 harmonics)
+                const float vib = 1.0f + 0.008f * std::sin(2.0f * 3.14159265f * 5.2f * t);
+                const float f0 = 220.0f * vib;
+                float s = 0.0f;
+                for (int h = 1; h <= 8; ++h)
+                    s += (0.20f / static_cast<float>(h)) * std::sin(2.0f * 3.14159265f * f0 * static_cast<float>(h) * t);
+                vox.setSample(0, i, s);
+                vox.setSample(1, i, s);
+            }
+            const float dryRms = computeRms(vox, 0, 6000, 12000);
+            processInBlocks(proc, vox, 512);
+            const float wetRms = computeRms(vox, 0, 6000, 12000);
+            const float wetPk  = computePeak(vox);
+            const float ratio  = wetRms / std::max(1.0e-6f, dryRms);
+            details += std::string(artist) + "=" + std::to_string(ratio) + "x ";
+            minPresenceRatio = std::min(minPresenceRatio, ratio);
+            if (!std::isfinite(wetPk) || wetPk > 1.0f || ratio < 0.85f)
+                flagshipPro = false;
+        }
+        check(flagshipPro, "Multi-Harmonic Real-Vocal Simulation (" + details + "): upfront pro presence & zero clipping");
     }
 
     // 13. State Save / Restore & Compiled Editor Render Verification

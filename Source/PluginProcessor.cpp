@@ -263,26 +263,29 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
     const float mSpace     = loadF("macro_space") * 0.01f;
     const float mTune      = loadF("macro_tune") * 0.01f;
 
-    // Clean studio-calibrated macro synergy:
-    // - TUNE macro gives full 0..100% authority over retune speed (so turning TUNE to 100% ALWAYS hard-locks!)
+    // Studio-calibrated macro synergy (ZERO double-stacking when preset loads!):
+    // - TUNE macro: 0% cleanly disables Auto-Tune, matching value = exact preset speed, 100% hard-locks!
+    // - SPACE macro: 0% = 100% dry, 50% = exact calibrated studio space, 100% = lush atmospheric bloom!
     const bool foundOn     = loadF("found_on") > 0.5f;
     const float foundHpf   = loadF("found_hpf") + (vocalMode == 1 ? 45.0f : 0.0f);
     const float foundGate  = loadF("found_gate");
     const float foundClean = loadF("found_clean");
 
-    const bool tuneOn       = (loadF("tune_on") > 0.5f) && (mTune > 0.02f || loadF("tune_speed") > 0.02f);
-    const float tuneSpeed   = VocalAlchemyDSP::clampf(loadF("tune_speed") + (mTune - 0.50f) * 1.15f, 0.0f, 1.0f);
+    const float rawTuneSpd  = loadF("tune_speed");
+    const bool tuneOn       = (loadF("tune_on") > 0.5f) && (mTune > 0.02f) && (rawTuneSpd > 0.01f || mTune > 0.05f);
+    const float tuneSpeed   = (mTune <= 0.02f) ? 0.0f
+        : VocalAlchemyDSP::clampf(rawTuneSpd * 0.60f + mTune * 0.40f + (mTune > 0.92f ? (mTune - 0.92f) * 4.5f : 0.0f), 0.0f, 1.0f);
     const float tuneHuman   = loadF("tune_humanize");
     const float tuneFormant = loadF("tune_formant");
 
     const bool eqOn         = loadF("eq_on") > 0.5f;
-    const float eqBody      = VocalAlchemyDSP::clampf(loadF("eq_body") + (mBody - 0.55f) * 5.0f, -7.0f, 7.0f);
+    const float eqBody      = VocalAlchemyDSP::clampf(loadF("eq_body") + (mBody - 0.55f) * 3.5f, -5.5f, 6.5f);
     const float eqMud       = loadF("eq_mud");
-    const float eqPresence  = VocalAlchemyDSP::clampf(loadF("eq_presence") + (mIntensity - 0.60f) * 2.5f, -5.0f, 6.0f);
-    const float eqAir       = VocalAlchemyDSP::clampf(loadF("eq_air") + (mAir - 0.65f) * 5.5f, -5.0f, 8.0f);
+    const float eqPresence  = VocalAlchemyDSP::clampf(loadF("eq_presence") + (mIntensity - 0.60f) * 2.0f, -4.5f, 5.5f);
+    const float eqAir       = VocalAlchemyDSP::clampf(loadF("eq_air") + (mAir - 0.65f) * 3.8f, -5.0f, 7.2f);
 
     const bool compOn       = loadF("comp_on") > 0.5f;
-    const float compAmt     = VocalAlchemyDSP::clampf(loadF("comp_amount") * 0.72f + mIntensity * 0.28f, 0.0f, 0.90f);
+    const float compAmt     = VocalAlchemyDSP::clampf(loadF("comp_amount") * 0.75f + mIntensity * 0.25f, 0.0f, 0.88f);
     const float compRatio   = loadF("comp_ratio");
     const float compRel     = loadF("comp_release");
     const float compMix     = loadF("comp_mix");
@@ -292,7 +295,7 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
     const float deessFreq   = loadF("deess_freq");
 
     const bool satOn        = loadF("sat_on") > 0.5f;
-    const float satDrive    = VocalAlchemyDSP::clampf(loadF("sat_drive") * 0.75f + mIntensity * 0.18f, 0.0f, 0.75f);
+    const float satDrive    = VocalAlchemyDSP::clampf(loadF("sat_drive") * 0.78f + mIntensity * 0.14f, 0.0f, 0.65f);
     const float satWarmth   = VocalAlchemyDSP::clampf(loadF("sat_warmth") * 0.70f + mBody * 0.30f, 0.0f, 1.0f);
     const auto satMode      = static_cast<VocalAlchemyDSP::AlchemicalSaturation::Mode>(juce::jlimit(0, 5, static_cast<int>(std::round(loadF("sat_mode")))));
 
@@ -312,22 +315,22 @@ void PrateekVocalAlchemyAudioProcessor::processBlock(juce::AudioBuffer<float>& b
     const float adlibPanR   = loadF("adlib_pan_rate");
 
     const bool chorusOn     = loadF("chorus_on") > 0.5f;
-    const float chorusMix   = VocalAlchemyDSP::clampf(loadF("chorus_mix") + (mStyle - 0.60f) * 0.10f, 0.0f, 0.70f);
+    const float chorusMix   = VocalAlchemyDSP::clampf(loadF("chorus_mix") + (mStyle - 0.60f) * 0.08f, 0.0f, 0.65f);
     const float chorusDepth = loadF("chorus_depth");
 
     const bool delayOn      = loadF("delay_on") > 0.5f;
-    const float spaceScale  = 0.25f + mSpace * 1.15f;
-    const float delayMix    = VocalAlchemyDSP::clampf(loadF("delay_mix") * spaceScale + (vocalMode == 1 ? 0.10f : 0.0f), 0.0f, 0.65f);
+    const float spaceScale  = VocalAlchemyDSP::clampf(mSpace * 1.95f, 0.0f, 1.85f);
+    const float delayMix    = VocalAlchemyDSP::clampf(loadF("delay_mix") * spaceScale + (vocalMode == 1 ? 0.10f : 0.0f), 0.0f, 0.62f);
     const float delayFb     = loadF("delay_fb");
     const auto delayDiv     = static_cast<VocalAlchemyDSP::VocalThrowDelay::SyncDiv>(static_cast<int>(std::round(loadF("delay_div"))));
     const bool delayPP      = loadF("delay_pingpong") > 0.5f;
     const float delayDuck   = loadF("delay_duck");
 
     const bool revOn        = loadF("rev_on") > 0.5f;
-    const float revMix      = VocalAlchemyDSP::clampf(loadF("rev_mix") * spaceScale + (vocalMode == 1 ? 0.08f : 0.0f), 0.0f, 0.72f);
-    const float revDecay    = VocalAlchemyDSP::clampf(loadF("rev_decay") * 0.80f + mSpace * 0.20f, 0.0f, 0.95f);
+    const float revMix      = VocalAlchemyDSP::clampf(loadF("rev_mix") * spaceScale + (vocalMode == 1 ? 0.08f : 0.0f), 0.0f, 0.70f);
+    const float revDecay    = VocalAlchemyDSP::clampf(loadF("rev_decay") * 0.82f + mSpace * 0.18f, 0.0f, 0.94f);
     const float revPreDelay = loadF("rev_predelay");
-    const float revShimmer  = VocalAlchemyDSP::clampf(loadF("rev_shimmer") * (0.50f + mStyle * 0.60f), 0.0f, 0.75f);
+    const float revShimmer  = VocalAlchemyDSP::clampf(loadF("rev_shimmer") * (0.45f + mStyle * 0.55f), 0.0f, 0.68f);
     const float revDuck     = loadF("rev_duck");
 
     const bool limOn        = loadF("lim_on") > 0.5f;

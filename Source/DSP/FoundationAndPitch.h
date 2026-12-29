@@ -6,7 +6,9 @@ namespace VocalAlchemyDSP
 {
 
 // =============================================================================
-// 1. FOUNDATION STAGE (Clean 4th-Order Butterworth HPF + Optional Soft Gate)
+// 1. FOUNDATION STAGE (Smooth Studio 18dB/oct Butterworth HPF + Optional Soft Gate)
+//    - 18dB/oct (1st-order + 2nd-order Q=1.0) removes sub-rumble cleanly while
+//      preserving rich vocal chest warmth & natural low-mid phase coherence.
 //    - Gate defaults to -70 dB (OFF) so breaths and quiet vocal tails stay
 //      100% pure with zero chattering or pumping.
 // =============================================================================
@@ -17,16 +19,17 @@ public:
     {
         sr = std::max(8000.0, sampleRate);
         reset();
-        updateFilters(80.0f, 0.25f);
+        updateFilters(75.0f, 0.20f);
     }
 
     void reset() noexcept
     {
         for (int c = 0; c < 2; ++c)
         {
-            hpf1[c].reset();
             hpf2[c].reset();
-            mudFilter[c].reset();
+            hp1PrevX[c] = 0.0f;
+            hp1PrevY[c] = 0.0f;
+            proxFilter[c].reset();
         }
         gateEnv = 0.0f;
         gateGain = 1.0f;
@@ -35,17 +38,22 @@ public:
 
     void updateFilters(float hpfHz, float cleanAmount) noexcept
     {
-        const float f = clampf(hpfHz, 20.0f, 300.0f);
-        const float mudDb = -clampf(cleanAmount, 0.0f, 1.0f) * 3.5f;
-        if (std::abs(f - lastHpf) > 0.5f || std::abs(mudDb - lastMudDb) > 0.05f)
+        const float f = clampf(hpfHz, 20.0f, 260.0f);
+        // Gentle close-mic proximity control at 145 Hz (max -1.6 dB) — leaves 200-350 Hz chest warmth intact!
+        const float proxDb = -clampf(cleanAmount, 0.0f, 1.0f) * 1.6f;
+        if (std::abs(f - lastHpf) > 0.5f || std::abs(proxDb - lastProxDb) > 0.05f)
         {
             lastHpf = f;
-            lastMudDb = mudDb;
+            lastProxDb = proxDb;
+            // 1st-order matched pole for 3rd-order (18 dB/oct) Butterworth HPF
+            const double w = 2.0 * 3.14159265358979323846 * static_cast<double>(f) / sr;
+            const double alpha = std::exp(-w);
+            hp1A = static_cast<float>(alpha);
+            hp1B = static_cast<float>(0.5 * (1.0 + alpha));
             for (int c = 0; c < 2; ++c)
             {
-                hpf1[c].setCoefficients(BiquadFilter::Type::HighPass, sr, f, 0.5412f);
-                hpf2[c].setCoefficients(BiquadFilter::Type::HighPass, sr, f, 1.3066f);
-                mudFilter[c].setCoefficients(BiquadFilter::Type::Peak, sr, 240.0f, 1.4f, mudDb);
+                hpf2[c].setCoefficients(BiquadFilter::Type::HighPass, sr, f, 1.0f);
+                proxFilter[c].setCoefficients(BiquadFilter::Type::Peak, sr, 145.0f, 1.15f, proxDb);
             }
         }
     }
@@ -56,8 +64,16 @@ public:
 
         updateFilters(hpfHz, cleanAmount);
 
-        l = mudFilter[0].process(hpf2[0].process(hpf1[0].process(l)));
-        r = mudFilter[1].process(hpf2[1].process(hpf1[1].process(r)));
+        auto run18dB = [&](float x, int c) noexcept -> float
+        {
+            const float y1 = flushDenormal(hp1B * (x - hp1PrevX[c]) + hp1A * hp1PrevY[c]);
+            hp1PrevX[c] = x;
+            hp1PrevY[c] = y1;
+            return proxFilter[c].process(hpf2[c].process(y1));
+        };
+
+        l = run18dB(l, 0);
+        r = run18dB(r, 1);
 
         if (gateThreshDb > -68.0f)
         {
@@ -96,20 +112,24 @@ public:
 
 private:
     double sr = 44100.0;
-    BiquadFilter hpf1[2], hpf2[2], mudFilter[2];
-    float lastHpf = -1.0f, lastMudDb = 99.0f;
+    BiquadFilter hpf2[2], proxFilter[2];
+    float hp1A = 0.99f, hp1B = 0.995f;
+    float hp1PrevX[2] { 0.0f, 0.0f };
+    float hp1PrevY[2] { 0.0f, 0.0f };
+    float lastHpf = -1.0f, lastProxDb = 99.0f;
     float gateEnv = 0.0f, gateGain = 1.0f;
     int holdCounter = 0;
 };
 
 // =============================================================================
-// 2. TRUE PERIOD-LOCKED PHASE-COHERENT AUTO-TUNE (PSOLA-Style Zero-Artifact)
-//    - Full-resolution YIN pitch tracker with parabolic interpolation and
-//      octave-continuity preference (eliminates false octave jumps)
-//    - Period-locked dual-tap crossfader: tap spacing = integer multiple of
-//      detected pitch period T0 -> 100% phase-coherent splice with ZERO
-//      tremolo, ZERO metallic buzz, and ZERO dry/wet comb filtering!
-//    - Consonants / unvoiced sounds cleanly glide ratio -> 1.0 (pure bypass)
+// 2. TRUE PERIOD-LOCKED PHASE-COHERENT AUTO-TUNE (Studio Zero-Comb PSOLA)
+//    - Full-resolution YIN pitch tracker with parabolic interpolation + ZCR
+//      unvoiced consonant detector + +/-22 cent sticky note hysteresis
+//    - Period-locked dual-tap crossfader (2*k*T0 window -> 100% phase-coherent
+//      splice with ZERO tremolo & ZERO metallic buzz on voiced notes)
+//    - CRITICAL PRO FIX: On unvoiced consonants ('s'/'t'/'k'/'p'), breaths, and
+//      in-tune notes (|ratio - 1| < 0.0022), smoothly crossfades to a SINGLE
+//      clean dry delay tap -> ZERO comb-filtering on EVERY word!
 // =============================================================================
 class PeriodLockedPitchShifter
 {
@@ -119,6 +139,7 @@ public:
         sr = std::max(8000.0, sampleRate);
         const int maxSamp = static_cast<int>(sr * 0.10) + 128; // up to 100ms buffer
         delay.prepare(maxSamp);
+        activeMixSmoother.prepare(sr, 7.0f, 0.0f);
         reset();
     }
 
@@ -130,13 +151,14 @@ public:
         period2 = period1;
         pendingPeriod = period1;
         hasLockedOnce = false;
+        activeMixSmoother.snap(0.0f);
     }
 
     void setDetectedPeriodSamples(float periodSamples) noexcept
     {
-        // CRITICAL: Tap 2 is offset by 0.5 * window from Tap 1.
-        // Therefore window MUST be an EVEN integer multiple (2*k*T0) of periodSamples
-        // so that 0.5 * window = k * T0 -> 100% phase-coherent splice with ZERO cancellation!
+        // Tap 2 is offset by 0.5 * window from Tap 1.
+        // Window MUST be an EVEN integer multiple (2*k*T0) of periodSamples so
+        // 0.5 * window = k * T0 -> 100% phase-coherent splice with ZERO cancellation!
         if (periodSamples < 20.0f) return;
         const float minWin = static_cast<float>(sr * 0.010);
         const float maxWin = static_cast<float>(sr * 0.044);
@@ -155,24 +177,28 @@ public:
         }
     }
 
-    inline float process(float x, float ratio) noexcept
+    inline float process(float x, float ratio, bool voiced) noexcept
     {
         delay.push(x);
 
         const float r = clampf(ratio, 0.5f, 2.0f);
-        if (std::abs(r - 1.0f) < 0.0003f)
+        const bool needsShift = voiced && (std::abs(r - 1.0f) >= 0.0022f);
+        activeMixSmoother.setTarget(needsShift ? 1.0f : 0.0f);
+        const float wetMix = activeMixSmoother.next();
+
+        // Single-tap pure transparent signal (zero comb filtering on consonants/breaths/in-tune!)
+        const float pureTap = delay.readCubic(4.0f);
+
+        if (wetMix < 0.0005f)
         {
-            float p2 = phase + 0.5f;
-            if (p2 >= 1.0f) p2 -= 1.0f;
-            const float w1 = 0.5f * (1.0f - std::cos(kTwoPi * phase));
-            const float w2 = 1.0f - w1;
-            const float d1 = 4.0f + phase * period1;
-            const float d2 = 4.0f + p2    * period2;
-            return delay.readCubic(d1) * w1 + delay.readCubic(d2) * w2;
+            // Keep phase aligned at 0.0 so the next voiced shift starts cleanly with w1=0!
+            phase = 0.0f;
+            period1 = pendingPeriod;
+            period2 = pendingPeriod;
+            return pureTap;
         }
 
         const float prevPhase = phase;
-        // Advance delay phase using active period so read rate = 1 - (1 - r) = exact r!
         const float refPeriod = std::max(64.0f, 0.5f * (period1 + period2));
         const float rate = (1.0f - r) / refPeriod;
         phase += rate;
@@ -203,13 +229,15 @@ public:
 
         const float d1 = 4.0f + phase * period1;
         const float d2 = 4.0f + p2    * period2;
+        const float shifted = delay.readCubic(d1) * w1 + delay.readCubic(d2) * w2;
 
-        return delay.readCubic(d1) * w1 + delay.readCubic(d2) * w2;
+        return pureTap + (shifted - pureTap) * wetMix;
     }
 
 private:
     double sr = 44100.0;
     RingDelayLine delay;
+    OnePoleSmoother activeMixSmoother;
     float phase = 0.0f;
     float period1 = 400.0f;
     float period2 = 400.0f;
@@ -247,6 +275,10 @@ public:
         histIdx = 0;
         ringWrite = 0;
         hopCounter = 0;
+        zcrCount = 0;
+        prevRawMono = 0.0f;
+        isVoicedFrame = false;
+        lastLockedTargetMidi = 0.0f;
         detectedHz = 0.0f;
         detectedMidi = 0.0f;
         targetMidi = 0.0f;
@@ -275,14 +307,21 @@ public:
                               float retuneAmount, float humanize, float formantShift) noexcept
     {
         const float monoRaw = 0.5f * (l + r);
+        if ((monoRaw >= 0.0f && prevRawMono < 0.0f) || (monoRaw < 0.0f && prevRawMono >= 0.0f))
+            ++zcrCount;
+        prevRawMono = monoRaw;
+
         const float detFiltered = detLp.process(detHp.process(monoRaw));
         ring[static_cast<size_t>(ringWrite)] = detFiltered;
         ringWrite = (ringWrite + 1) & (kFrameSize - 1);
 
         if (++hopCounter >= kHopSize)
         {
+            // Zero-crossing frequency estimate for sibilant/fricative consonant detection
+            const float zcrHz = (static_cast<float>(zcrCount) * 0.5f) * static_cast<float>(sr) / static_cast<float>(kHopSize);
+            zcrCount = 0;
             hopCounter = 0;
-            runYinPitchDetection(keyRoot, scale, retuneAmount, humanize);
+            runYinPitchDetection(keyRoot, scale, retuneAmount, humanize, zcrHz);
         }
 
         if (!enabled || retuneAmount <= 0.01f)
@@ -301,16 +340,16 @@ public:
         ratioSmoother.setTimeMs(smoothMs);
         const float ratio = ratioSmoother.next();
 
-        // 100% wet through period-locked shifter -> ZERO comb filtering, ZERO dry out-of-tune bleed!
-        l = shifterL.process(l, ratio);
-        r = shifterR.process(r, ratio);
+        // Period-locked PSOLA when voiced & shifting; pure single-tap dry bypass on consonants!
+        l = shifterL.process(l, ratio, isVoicedFrame);
+        r = shifterR.process(r, ratio, isVoicedFrame);
 
         if (std::abs(formantShift) > 0.02f)
         {
             if (std::abs(formantShift - lastFormant) > 0.015f)
             {
                 lastFormant = formantShift;
-                const float g = clampf(formantShift, -1.0f, 1.0f) * 4.5f;
+                const float g = clampf(formantShift, -1.0f, 1.0f) * 3.8f;
                 formantTiltL.setCoefficients(BiquadFilter::Type::HighShelf, sr, 1500.0f, 0.68f, g);
                 formantTiltR.setCoefficients(BiquadFilter::Type::HighShelf, sr, 1500.0f, 0.68f, g);
             }
@@ -328,7 +367,7 @@ private:
         return b;
     }
 
-    void runYinPitchDetection(int keyRoot, ScaleType scale, float retuneAmount, float humanize) noexcept
+    void runYinPitchDetection(int keyRoot, ScaleType scale, float retuneAmount, float humanize, float zcrHz) noexcept
     {
         std::array<float, kFrameSize> x {};
         float energy = 0.0f;
@@ -340,11 +379,14 @@ private:
         }
 
         const float rms = std::sqrt(energy / static_cast<float>(kFrameSize));
-        if (rms < 0.0025f)
+        // Reject silence and unvoiced fricatives/sibilants ('s'/'t'/'sh'/'f' have high ZCR > 2800 Hz!)
+        if (rms < 0.0025f || zcrHz > 2800.0f)
         {
-            pitchConfidence *= 0.65f;
+            isVoicedFrame = false;
+            pitchConfidence *= 0.60f;
             ratioSmoother.setTarget(1.0f);
-            correctionCents *= 0.75f;
+            correctionCents *= 0.72f;
+            if (rms < 0.0012f) lastLockedTargetMidi = 0.0f;
             return;
         }
 
@@ -370,13 +412,13 @@ private:
             cmnd[static_cast<size_t>(tau)] = (runningSum > 1.0e-12f) ? (d * static_cast<float>(tau) / runningSum) : 1.0f;
         }
 
-        // Find first clear periodic minimum below threshold 0.24 (avoids subharmonic octave drops!)
+        // Find first clear periodic minimum below threshold 0.22 (avoids subharmonic octave drops!)
         int bestTau = -1;
         float bestVal = 1.0f;
         for (int tau = minLag; tau < maxLag - 1; ++tau)
         {
             const float v = cmnd[static_cast<size_t>(tau)];
-            if (v < 0.24f)
+            if (v < 0.22f)
             {
                 while (tau + 1 < maxLag && cmnd[static_cast<size_t>(tau + 1)] < cmnd[static_cast<size_t>(tau)])
                     ++tau;
@@ -391,10 +433,11 @@ private:
             }
         }
 
-        if (bestTau <= minLag || bestTau >= maxLag - 1 || bestVal > 0.40f)
+        if (bestTau <= minLag || bestTau >= maxLag - 1 || bestVal > 0.34f)
         {
-            // Unvoiced consonant / breath -> smoothly glide ratio back to 1.0 (pure transparent audio!)
-            pitchConfidence *= 0.65f;
+            // Unvoiced consonant / breath -> pure single-tap transparent bypass!
+            isVoicedFrame = false;
+            pitchConfidence *= 0.60f;
             ratioSmoother.setTarget(1.0f);
             return;
         }
@@ -408,7 +451,6 @@ private:
         if (std::abs(denom) > 1.0e-7f)
             refinedTau += clampf((y2 - y0) / denom, -0.5f, 0.5f);
 
-        // Lock the phase-coherent shifter window directly to this vocal pitch period!
         shifterL.setDetectedPeriodSamples(refinedTau);
         shifterR.setDetectedPeriodSamples(refinedTau);
         prevTau = refinedTau;
@@ -416,7 +458,8 @@ private:
         const float rawHz = static_cast<float>(sr) / std::max(1.0f, refinedTau);
         if (rawHz < 75.0f || rawHz > 1100.0f)
         {
-            pitchConfidence *= 0.70f;
+            isVoicedFrame = false;
+            pitchConfidence *= 0.65f;
             ratioSmoother.setTarget(1.0f);
             return;
         }
@@ -428,11 +471,25 @@ private:
             ? median3(midiHist[0], midiHist[1], midiHist[2])
             : rawMidi;
 
+        isVoicedFrame = true;
         detectedMidi = stableMidi;
         detectedHz = midiToFreq(stableMidi);
-        pitchConfidence = clampf(1.0f - bestVal * 1.9f, 0.0f, 1.0f);
+        pitchConfidence = clampf(1.0f - bestVal * 2.0f, 0.0f, 1.0f);
 
-        targetMidi = quantizeMidiToScale(detectedMidi, keyRoot, scale);
+        float candidateTarget = quantizeMidiToScale(detectedMidi, keyRoot, scale);
+        // Antares-style +/-20 cent sticky note hysteresis prevents rapid warble near semitone boundaries!
+        if (lastLockedTargetMidi > 20.0f
+            && isNoteInScale(static_cast<int>(std::round(lastLockedTargetMidi)), keyRoot, scale)
+            && std::abs(detectedMidi - lastLockedTargetMidi) < 0.70f
+            && std::abs(candidateTarget - lastLockedTargetMidi) <= 1.5f)
+        {
+            // Keep locked on previous note until singer clearly crosses +20 cents past midpoint
+            if (std::abs(detectedMidi - candidateTarget) > 0.30f)
+                candidateTarget = lastLockedTargetMidi;
+        }
+        targetMidi = candidateTarget;
+        lastLockedTargetMidi = targetMidi;
+
         float semitoneErr = targetMidi - detectedMidi;
 
         // Humanize preserves natural gentle vibrato only when retuneAmount < 0.90
@@ -456,6 +513,10 @@ private:
     int histIdx = 0;
     int ringWrite = 0;
     int hopCounter = 0;
+    int zcrCount = 0;
+    float prevRawMono = 0.0f;
+    bool isVoicedFrame = false;
+    float lastLockedTargetMidi = 0.0f;
     float prevTau = 0.0f;
 
     BiquadFilter detHp, detLp;
