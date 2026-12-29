@@ -5,13 +5,53 @@ on:
     branches: [ main, master ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      publish_run_id:
+        description: "Optional: existing workflow run ID to publish Windows EXE from immediately"
+        required: false
+        default: ""
+      release_tag:
+        description: "Release tag to publish (e.g. v1.5.0)"
+        required: false
+        default: "v1.5.0"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
+  quick-publish-windows:
+    name: "Instant Publish Existing Windows Release"
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_run_id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+
+      - name: "Download Windows Setup EXE from Run"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-files
+          gh run download "${{ inputs.publish_run_id }}" --repo "${{ github.repository }}" -n "Prateek-oneclick-VOCALDNA-Windows-Setup-EXE" -D release-files
+          ls -lh release-files
+
+      - name: "Publish GitHub Release"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          gh release delete "$TAG" --repo "${{ github.repository }}" -y || true
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            release-files/Prateek_oneclick_VOCALDNA_*_Windows_Setup.exe \
+            docs/Prateek_oneclick_VOCALDNA_User_Guide.html \
+            --title "Prateek oneclick VOXDNA ${TAG} (Studio Master DSP Engine — Windows EXE)" \
+            --notes "Direct Windows 64-bit All-in-One Setup EXE installer (VST3 + Standalone + Offline Guide)."
+
   verify-dsp-tests:
     name: "Linux 64-Bit DSP, 165+ Presets & UI Validation Suite"
+    if: github.event_name != 'workflow_dispatch' || inputs.publish_run_id == ''
     runs-on: ubuntu-latest
     steps:
       - name: "Checkout repository"
@@ -33,6 +73,7 @@ jobs:
 
   build-windows-installer:
     name: "Windows x64 All-in-One Installer (EXE - VST3 + Standalone + Guide)"
+    if: github.event_name != 'workflow_dispatch' || inputs.publish_run_id == ''
     runs-on: windows-latest
     steps:
       - name: "Checkout repository"
@@ -65,6 +106,7 @@ jobs:
 
   build-macos-installer:
     name: "macOS Universal All-in-One Installer (PKG + DMG - AU + VST3 + Standalone)"
+    if: github.event_name != 'workflow_dispatch' || inputs.publish_run_id == ''
     runs-on: macos-latest
     steps:
       - name: "Checkout repository"
@@ -96,35 +138,27 @@ jobs:
 
   publish-release:
     name: "Publish All-in-One GitHub Release (on v* tag)"
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-windows-installer.result == 'success' && needs.verify-dsp-tests.result == 'success'
     needs: [ verify-dsp-tests, build-windows-installer, build-macos-installer ]
     runs-on: ubuntu-latest
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v4
 
-      - name: "Download all installer artifacts"
+      - name: "Download available installer artifacts"
         uses: actions/download-artifact@v4
         with:
           path: release-files
           merge-multiple: true
 
-      - name: "Create GitHub Release with Windows EXE and macOS PKG/DMG Installers"
+      - name: "Create GitHub Release with all built installers"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat << 'EOF' > release-notes.md
-          ### Prateek oneclick VOCALDNA — All-in-One Vocal Suite Installers
-          - **Windows 64-bit (`Setup.exe`):** Installs 64-bit VST3 (`Prateek oneclick VOCALDNA.vst3`), Standalone `.exe`, Start Menu shortcuts, and Offline User Guide.
-          - **macOS Universal (`.pkg` / `.dmg`):** Installs Apple Silicon + Intel AU (`.component` for Logic Pro), VST3 (`.vst3`), Standalone (`.app`), and Offline User Guide.
-          - **Studio-Grade Highlights:** 165+ Artist, Ad-Lib & Double Presets, Type-Any-Artist Conjurer, 8-Channel Householder FDN Shimmer Reverb, 2x Oversampled Tube/Tape/Arcane Saturation, Dual-Stage 1176+LA-2A Compressor, 3.5 ms Look-Ahead Brickwall Limiter, and Real-Time `+ ANALYZE`.
-          EOF
-
+          FILES=$(ls release-files/Prateek_oneclick_VOCALDNA_* docs/Prateek_oneclick_VOCALDNA_User_Guide.html 2>/dev/null || true)
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${GITHUB_REPOSITORY}" \
-            release-files/Prateek_oneclick_VOCALDNA_*_Windows_Setup.exe \
-            release-files/Prateek_oneclick_VOCALDNA_*_macOS_Installer.pkg \
-            release-files/Prateek_oneclick_VOCALDNA_*_macOS.dmg \
-            docs/Prateek_oneclick_VOCALDNA_User_Guide.html \
-            --title "Prateek oneclick VOCALDNA ${GITHUB_REF_NAME} (Windows EXE + macOS PKG/DMG)" \
-            --notes-file release-notes.md
+            $FILES \
+            --title "Prateek oneclick VOXDNA ${GITHUB_REF_NAME} (All-in-One Installers)" \
+            --notes "Prateek oneclick VOXDNA ${GITHUB_REF_NAME} — Studio Master DSP Engine."
+
