@@ -157,7 +157,7 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI juceInit;
     const double sr = 48000.0;
 
-    std::cout << "\n=== Prateek oneclick VOXDNA v1.5.0 — Automated DSP & UI Verification Suite ===\n\n";
+    std::cout << "\n=== Prateek oneclick VOXDNA v1.6.0 — Automated DSP & UI Verification Suite ===\n\n";
 
     PrateekVocalAlchemyAudioProcessor proc;
     proc.prepareToPlay(sr, 512);
@@ -448,7 +448,7 @@ int main(int argc, char* argv[])
         check(!proc.isAnalyzing() && proc.getAnalyzeProgress() >= 0.99f, "Auto-Analyze completes automatically after 2.2s vocal sample");
     }
 
-    // 12B. Pro Studio Audio Quality Suite (v1.5.0 Master Engine Checks)
+    // 12B. Pro Studio Audio Quality Suite (v1.6.0 Master Engine Checks)
     {
         // A. Auto-Tune Consonant Zero-Comb-Filtering Test (broadband 's'/'t' noise passes at unity RMS with ZERO comb-filter loss!)
         proc.prepareToPlay(sr, 512);

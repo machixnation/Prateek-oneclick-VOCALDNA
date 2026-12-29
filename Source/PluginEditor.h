@@ -18,13 +18,13 @@ public:
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
 
-    // 0 = Simple Dark, 1 = Advanced 12-Chamber Dark, 2 = Preset Modal, 3 = Simple Light (MUZE)
+    // 0 = Lab Carbon Dark, 1 = Rack 12-Module Dark, 2 = Preset Vault Modal, 3 = Lab Titanium Light
     void setPreviewView(int viewIdx);
 
 private:
     void timerCallback() override;
 
-    // ---- Sculpted Glass Rotary Arc Macro Control ----
+    // ---- Machined Hardware Rotary Encoder with 15-Segment LED Collar ----
     class MacroColumn : public juce::Component
     {
     public:
@@ -56,7 +56,7 @@ private:
         bool powerOn = true;
     };
 
-    // ---- Hardware-Inspired 12-Chamber Signal Flow Card (Advanced Mode) ----
+    // ---- 500-Series Modular Hardware FX Card (Rack Mode) ----
     class ChamberNodeCard : public juce::Component
     {
     public:
@@ -84,7 +84,7 @@ private:
         bool selected = false;
     };
 
-    // ---- Clean MUZE-style Floating Preset Browser Modal ----
+    // ---- VOXDNA Vault Floating Preset Browser Modal ----
     class PresetBrowserModal : public juce::Component,
                                private juce::ListBoxModel
     {
@@ -112,7 +112,7 @@ private:
         juce::TextEditor searchBox;
         juce::TextButton tabAll { "ALL" }, tabMain { "MAIN" }, tabAdlib { "AD-LIBS" }, tabDouble { "DOUBLE" }, tabUser { "USER" };
         juce::TextButton closeBtn { "X" };
-        juce::TextButton saveNewBtn { "+ SAVE CURRENT AS NEW PRESET" };
+        juce::TextButton saveNewBtn { "+ SAVE CURRENT DNA PRESET" };
         juce::ListBox listBox;
     };
 
@@ -148,9 +148,11 @@ private:
     void stepPreset(int delta);
     void triggerArtistConjure();
     void syncBypassButtons();
-    void drawTopPillBar(juce::Graphics& g, juce::Rectangle<float> area);
-    void drawSimpleCenterpiece(juce::Graphics& g, juce::Rectangle<float> area);
-    void drawLivePitchPill(juce::Graphics& g, juce::Rectangle<float> area, bool active);
+    void drawTopConsoleBar(juce::Graphics& g, juce::Rectangle<float> area);
+    void drawLabWorkspace(juce::Graphics& g, juce::Rectangle<float> area);
+    void drawLivePitchModule(juce::Graphics& g, juce::Rectangle<float> area, bool active);
+    void drawLiveEQAndGRModule(juce::Graphics& g, juce::Rectangle<float> area, bool active);
+    void drawBottomFooterBar(juce::Graphics& g, juce::Rectangle<float> area);
     void drawAdvancedVisualizer(juce::Graphics& g, juce::Rectangle<float> area);
     void drawAnalyzeModalOverlay(juce::Graphics& g);
 
@@ -158,35 +160,33 @@ private:
     AlchemyLookAndFeel lookAndFeel;
 
     bool isAdvancedMode = false;
-    int selectedChamber = 0; // Default 01 AUTO-TUNE in Advanced
+    int selectedChamber = 0; // Default 01 AUTO-TUNE in Rack Mode
     float animPhase = 0.0f;
     float sigilPulse = 0.0f;
     bool showAnalyzeBanner = false;
     int bannerTimerTicks = 0;
 
-    struct StarSpeck { float x, y, speed, radius; int colIdx; };
-    std::array<StarSpeck, 28> stars {};
-
-    // Top Floating Pill Bar Controls
+    // Top Console Header Controls
     juce::ComboBox keyRootBox, keyScaleBox, vocalModeBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> keyRootAtt, keyScaleAtt, vocalModeAtt;
     juce::TextButton analyzeBtn { "+ ANALYZE" };
-    juce::TextButton simpleModeBtn { "SIMPLE" };
-    juce::TextButton advModeBtn { "ADVANCED" };
+    juce::TextButton simpleModeBtn { "LAB" };
+    juce::TextButton advModeBtn { "RACK" };
     juce::TextButton themeToggleBtn { "" };
     juce::TextButton powerToggleBtn { "" };
 
-    // Simple Mode Controls
+    // Left Wing Artist Vault & Texture Controls (Lab Mode)
     juce::TextButton prevPresetBtn { "<" };
     juce::TextButton nextPresetBtn { ">" };
     juce::TextEditor artistInput;
     juce::TextButton conjureBtn { "CONJURE" };
-    juce::TextButton openPresetsBtn { "PRESETS" };
-    juce::TextButton textureCycleBtn { "TEXTURE: TUBE" };
+    juce::TextButton openPresetsBtn { "VAULT (226)" };
+    juce::TextButton textureCycleBtn { "TEX: VELVET SILK" };
 
+    // Right Wing 2x3 Hardware LED-Collar Macro Console
     std::array<std::unique_ptr<MacroColumn>, 6> macroColumns;
 
-    // Advanced Mode 12-Chamber Matrix & Inspector
+    // Rack Mode 12-Chamber 500-Series Matrix & Inspector
     std::array<std::unique_ptr<ChamberNodeCard>, 12> chamberCards;
     std::array<juce::Slider, 4> inspSliders;
     std::array<juce::Label, 4>  inspLabels;
@@ -197,14 +197,14 @@ private:
     juce::ToggleButton inspToggleBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> inspToggleAtt;
 
-    // Global Out / Width sliders in Advanced Inspector
+    // Global Out / Width sliders in Rack Inspector
     juce::Slider outGainSlider, widthSlider;
     juce::Label outGainLabel, widthLabel;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outGainAtt, widthAtt;
 
-    // Bottom A/B Bar (DRY VOCAL | WITH oneclick VOCALDNA)
-    juce::TextButton dryVocalBtn { juce::String::fromUTF8("DRY VOCAL  \xc2\xb7  raw signal") };
-    juce::TextButton wetAlchemyBtn { juce::String::fromUTF8("WITH oneclick VOXDNA  \xc2\xb7  active chain") };
+    // Compact Studio Footer A/B Switch (RAW DRY | VOXDNA ON)
+    juce::TextButton dryVocalBtn { "RAW DRY" };
+    juce::TextButton wetAlchemyBtn { "VOXDNA ON" };
 
     // Analyze Modal Cancel button
     juce::TextButton cancelAnalyzeBtn { "Cancel" };
